@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout - AgriCorn Pro</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fb;
+        }
+        .section-header {
+            border-left: 4px solid #059669; /* Green marker */
+            padding-left: 1rem;
+            margin-bottom: 1rem;
+        }
+        .detail-item span {
+            font-weight: 500;
+        }
+        .checkout-button {
+            transition: all 0.2s;
+        }
+        .checkout-button:hover {
+            box-shadow: 0 4px 6px -1px rgba(5, 150, 105, 0.5);
+            transform: translateY(-1px);
+        }
+        .product-item {
+            padding: 0.75rem 0;
+            border-top: 1px dashed #e5e7eb;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    
+    <!-- Navigation Bar -->
+    <nav class="bg-white shadow-md sticky top-0 z-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <a href="#" class="text-2xl font-bold text-gray-800">Checkout</a>
+            <span class="text-green-700 font-medium">Secure Payment</span>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
+        
+        <!-- Main Checkout Layout (2 Columns) -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Left Column: Order Details, Address -->
+            <div class="lg:col-span-2 space-y-8">
+
+                <!-- 1. Product Details (simplified, no seller grouping) -->
+                <div class="bg-white p-6 rounded-xl shadow-lg border-t-4 border-green-600">
+                    <h2 id="products-header" class="text-2xl font-bold text-gray-800 section-header">Loading Products...</h2>
+                    <div id="seller-product-details" class="space-y-4">
+                        <div class="text-gray-500 text-center py-8" id="loading-indicator">Fetching order data...</div>
+                    </div>
+                </div>
+
+                <!-- 2. Delivery Address (Editable Form) -->
+                <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <h2 class="text-2xl font-bold text-gray-800 section-header">Delivery & Contact</h2>
+                    
+                    <form id="delivery-form" class="space-y-4 text-gray-600">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- Contact Person -->
+                            <div>
+                                <label for="contact-name" class="block text-sm font-medium text-gray-700">Contact Person / Industry</label>
+                                <input type="text" id="contact-name" value="" placeholder="Loading..." class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500 p-2 border" onchange="handleAddressChange()">
+                            </div>
+                            <!-- Contact Number -->
+                            <div>
+                                <label for="contact-phone" class="block text-sm font-medium text-gray-700">Contact Number</label>
+                                <input type="tel" id="contact-phone" value="" placeholder="Loading..." class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500 p-2 border" onchange="handleAddressChange()">
+                            </div>
+                        </div>
+                        
+                        <!-- Street/Line 1 -->
+                        <div>
+                            <label for="address-street" class="block text-sm font-medium text-gray-700">Street Address</label>
+                            <input type="text" id="address-street" value="" placeholder="Loading..." class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500 p-2 border" onchange="handleAddressChange()">
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <!-- City -->
+                            <div>
+                                <label for="address-city" class="block text-sm font-medium text-gray-700">City</label>
+                                <input type="text" id="address-city" value="" placeholder="Loading..." class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500 p-2 border" onchange="handleAddressChange()">
+                            </div>
+                            <!-- State -->
+                            <div>
+                                <label for="address-state" class="block text-sm font-medium text-gray-700">State</label>
+                                <input type="text" id="address-state" value="" placeholder="Loading..." class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500 p-2 border" onchange="handleAddressChange()">
+                            </div>
+                            <!-- Pincode -->
+                            <div>
+                                <label for="address-pincode" class="block text-sm font-medium text-gray-700">Pincode</label>
+                                <input type="text" id="address-pincode" value="" placeholder="Loading..." class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500 p-2 border" onchange="handleAddressChange()">
+                            </div>
+                        </div>
+                    </form>
+                    <p id="address-feedback" class="mt-4 text-sm text-gray-500">Address is currently active.</p>
+                </div>
+            </div>
+
+            <!-- Right Column: Order Summary and Payment -->
+            <div class="lg:col-span-1 space-y-8">
+                
+                <!-- 3. Order Total Summary -->
+                <div class="bg-white p-6 rounded-xl shadow-lg sticky top-20">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4 border-b pb-3">Order Summary</h2>
+                    <div id="price-breakdown" class="space-y-2 text-gray-700">
+                        <p class="text-center text-gray-500">Calculating totals...</p>
+                    </div>
+
+                    <div class="mt-4 pt-4 border-t border-gray-200">
+                        <div class="flex justify-between items-center text-xl font-bold text-gray-900">
+                            <span>Total Payable</span>
+                            <span id="total-payable-value">₹ 0.00</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 4. Payment Method & Action -->
+                <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <h2 class="text-2xl font-bold text-gray-800 section-header">Payment Method</h2>
+                    
+                    <div class="space-y-4 mt-4">
+                        <div class="flex items-center p-3 border border-green-200 rounded-lg bg-green-50">
+                            <input type="radio" id="bankTransfer" name="paymentMethod" value="Bank Transfer" checked class="h-4 w-4 text-green-600 border-gray-300 focus:ring-green-500">
+                            <label for="bankTransfer" class="ml-3 block text-sm font-medium text-gray-700">
+                                Bank Transfer (Preferred)
+                            </label>
+                        </div>
+                        <div class="flex items-center p-3 border border-gray-200 rounded-lg">
+                            <input type="radio" id="upi" name="paymentMethod" value="UPI" class="h-4 w-4 text-green-600 border-gray-300 focus:ring-green-500">
+                            <label for="upi" class="ml-3 block text-sm font-medium text-gray-700">
+                                UPI/QR Code
+                            </label>
+                        </div>
+                        <div class="flex items-center p-3 border border-gray-200 rounded-lg opacity-50 cursor-not-allowed">
+                            <input type="radio" id="creditCard" name="paymentMethod" value="Credit Card" disabled class="h-4 w-4 text-green-600 border-gray-300 focus:ring-green-500">
+                            <label for="creditCard" class="ml-3 block text-sm font-medium text-gray-700">
+                                Credit/Debit Card (Coming Soon)
+                            </label>
+                        </div>
+                    </div>
+
+                    <button onclick="placeOrder()" id="place-order-btn" class="checkout-button w-full mt-6 py-3 bg-green-600 text-white text-lg font-semibold rounded-lg hover:bg-green-700 focus:outline-none focus:ring-4 focus:ring-green-500 focus:ring-opacity-50" disabled>
+                        Loading...
+                    </button>
+                    
+                    <p class="text-xs text-gray-500 mt-3 text-center">By placing this order, you agree to our Terms and Conditions.</p>
+                </div>
+
+            </div>
+            
+        </div>
+    </div>
+
+    <!-- Simple success message box (replaces alert()) -->
+    <div id="message-box" class="fixed bottom-5 right-5 p-4 bg-green-100 border border-green-400 text-green-700 rounded-lg shadow-xl hidden transition-opacity duration-300" role="alert">
+        <p id="message-text">Order placed successfully!</p>
+    </div>
+
+    <script src="checkout_javascript.js"></script>
+</body>
+</html>
