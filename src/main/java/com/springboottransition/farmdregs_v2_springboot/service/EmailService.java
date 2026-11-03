@@ -14,8 +14,11 @@ public class EmailService {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom("machavarapujayadithyapraneeth@gmail.com");
         message.setTo(toEmail);
+        System.out.println("to address:"+toEmail);
         message.setSubject(subject);
         message.setText(body);
+
+        SimpleMailMessage s = new SimpleMailMessage();
 
         mailSender.send(message);
     }

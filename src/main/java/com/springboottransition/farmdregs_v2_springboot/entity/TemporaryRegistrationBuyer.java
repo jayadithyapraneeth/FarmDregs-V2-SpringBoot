@@ -30,6 +30,9 @@ public class TemporaryRegistrationBuyer {
     @Column(name = "industrypassword", length = 100, nullable = false)
     private String password;
 
+    @Column(name = "contactpersonname", length = 30, nullable = false)
+    private  String contactpersonname;
+
     @Column(name = "otp", length = 6)
     private String otp;
 
@@ -92,5 +95,12 @@ public class TemporaryRegistrationBuyer {
     }
     public void setOtp(String otp) {
         this.otp = otp;
+    }
+
+    public String getContactPersonName() {
+        return contactpersonname;
+    }
+    public void setContactPersonName(String contactpersonname) {
+        this.contactpersonname = contactpersonname;
     }
 }

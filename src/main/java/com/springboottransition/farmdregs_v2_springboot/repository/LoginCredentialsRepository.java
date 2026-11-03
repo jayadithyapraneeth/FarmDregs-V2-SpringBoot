@@ -11,8 +11,7 @@ import java.util.Optional;
 
 @Repository
 public interface LoginCredentialsRepository extends JpaRepository<LoginCredentials, String> {
-    Optional<LoginCredentials>
-    findByUserIdAndRole(String userid, Role role);
+    LoginCredentials findByUserIdAndRole(String userid, Role role);
 
     //there is no need to create an insert statement, because we are using repo.saveAndFlush() method
 

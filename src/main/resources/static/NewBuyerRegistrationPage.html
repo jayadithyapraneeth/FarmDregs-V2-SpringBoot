@@ -141,8 +141,8 @@
   </div>
 
   <div class="input-box" style="display: flex; align-items: center; margin-bottom: 15px;">
-    <label for="phone" style="width: 130px; text-align: right; padding-right: 15px; white-space: nowrap; color: white;">Phone:</label>
-    <input id="phone" type="tel" name="phoneno" placeholder="Phone" style="flex: 1; padding: 10px 15px; border-radius: 25px; border: none; outline: none; background: rgba(255,255,255,0.2); color: white;" required>
+    <label for="phoneno" style="width: 130px; text-align: right; padding-right: 15px; white-space: nowrap; color: white;">Phone:</label>
+    <input id="phoneno" type="tel" name="phoneno" placeholder="Phone" style="flex: 1; padding: 10px 15px; border-radius: 25px; border: none; outline: none; background: rgba(255,255,255,0.2); color: white;" required>
   </div>
 
   <div class="input-box" style="display: flex; align-items: center; margin-bottom: 15px;">
@@ -173,24 +173,19 @@
   form.onsubmit = async function(event) {
     event.preventDefault();
 
-    const formdata = new FormData(form);
-
-    let password = formdata.password;
-    let confirmPassword = formdata.confirm_password;
-
-    if(password !== confirmPassword) {
+    if(document.getElementById("password") !== document.getElementById("confirm_Password")) {
       console.log("confirm password mismatch");
       alert("confirm password mismatch");
       return;
     }
 
-    const response = fetch("/api/registration/buyer", {method: "POST", headers: { 'Content-Type': 'application/json' },
-      body: formdata});
+    const response = await fetch("/api/registration/buyer", {method: "POST", headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: JSON.stringify(Object.fromEntries(new FormData(form).entries()))});
 
     const registrationresponsedata = await response.json();
 
     if (response.ok) {
-        window.location.href = `EmailVerificationPage.html?email:${document.getElementById("emailid")}`;
+        window.location.href = `EmailVerificationPage.html?email=${document.getElementById("emailid").value}`;
     }else {
       showErr(registrationresponsedata.message || "Error");
       window.location.href = "index.html";

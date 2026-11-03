@@ -7,10 +7,10 @@ import com.springboottransition.farmdregs_v2_springboot.entity.*;
 
 import com.springboottransition.farmdregs_v2_springboot.repository.*;
 
+import com.springboottransition.farmdregs_v2_springboot.service.async.SendMailInBackground;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,6 +24,8 @@ public class OrderService {
     @Autowired private BuyerDetailsRepository buyerDetailsRepo;
     @Autowired private EmailService emailService;
 
+    @Autowired private SendMailInBackground sendMailInBackground;
+
     @PersistenceContext
     private EntityManager entityManager;
 
@@ -36,7 +38,10 @@ public class OrderService {
     }
 
     @Transactional
-    public String placeOrder(String buyerId, String deliveryAddress, List<OrderItemDTO> items) {
+    public String placeOrder(String buyerId, String deliveryAddress, List<OrderItemDTO> items) {//only OrderHistory entity will be updated, only after seller respond to the order, the inventory will be updated
+
+        System.out.println("Order service");
+
         String generatedOrderId = "ORD_" + UUID.randomUUID().toString().substring(0, 10).toUpperCase();
         BuyerDetails buyer = buyerDetailsRepo.findById(buyerId).orElseThrow(() -> new IllegalArgumentException("Buyer not found: " + buyerId));
 
@@ -95,15 +100,29 @@ public class OrderService {
 
         entityManager.clear();
 
-        sendMailToSeller(emailBody);
-        sendMailToBuyer(buyerId, orderconfirmationemailbody.toString());
+        String subject = "Order confirmation receipt";
+        //these thread won't interrupt order flow
+        sendMailInBackground.sendOrderPlacementMailToSeller(emailBody);//a new thread
+        sendMailInBackground.sendMailToBuyer(buyerId, subject, orderconfirmationemailbody.toString());//a new thread
 
+        System.out.println("generated order id: "+generatedOrderId);
         return generatedOrderId;//after every required operation is completed, the orderid is returned to the user
     }
 
     @Transactional
-    public boolean updateOrderStatus(String orderId, String sellerId, String cropId, OrderStatus newStatus) {
-        int updateStatus = orderHistoryRepo.updateOrderStatus(orderId, sellerId, cropId, newStatus);
+    public boolean updateOrderStatus(String orderId, String userId, String cropId, OrderStatus newStatus) {
+
+        //only after successful integration of payment gateway, the PaymentStatus can be handled correctly
+        PaymentStatus paymentStatus;
+        if(newStatus.name().equalsIgnoreCase(OrderStatus.rejected.name()))
+            paymentStatus = PaymentStatus.denied;
+        else if(newStatus.name().equalsIgnoreCase(OrderStatus.delivered.name()))
+            paymentStatus = PaymentStatus.paid;
+        else
+            paymentStatus = PaymentStatus.pending;
+
+        int updateStatus = orderHistoryRepo.updateOrderStatus(newStatus, paymentStatus.name(), orderId, userId, cropId);
+
         if(updateStatus > 0){
             entityManager.clear();
             return true;
@@ -113,48 +132,28 @@ public class OrderService {
         }
     }
 
-    @Async
-    public void sendMailToSeller(Map<String,List<OrderEmailDTO>> emailBody){
 
-            for(Map.Entry<String, List<OrderEmailDTO>> email : emailBody.entrySet()){//iterates each email to be sent
-                OrderEmailDTO firstItem = email.getValue().getFirst();
+    @Transactional
+    public boolean cancelOrder(String orderId, String sellerId, String cropId, Role cancelledBy, String reason) {
+        System.out.println("cancelled by :"+cancelledBy);
+        int ordercancellationstatus;
 
-                String toEmailId = email.getKey();
-                String subject = "FarmDregs - New Order placement report: "+firstItem.getOrderId();
-                StringBuilder body = new StringBuilder("Dear seller,\n\nA new order has placed by "+firstItem.getBuyerId()+", please prepare the consignment as soon as possible!\n Here is the order details: \n\t Order Id: "+firstItem.getOrderId()+"\n");
-                double totalworth = (firstItem.getQuantity() * firstItem.getUnitPrice());
-
-                    Iterator<OrderEmailDTO> iterator = email.getValue().iterator();
-
-                    for (Iterator<OrderEmailDTO> iter = iterator; iter.hasNext();) {
-                        OrderEmailDTO it = iter.next();
-                        totalworth += (it.getQuantity() * it.getUnitPrice());
-                        body.append("\t Product name: " + it.getCropId() +
-                                "\n\t Quantity: " + it.getQuantity() +
-                                "\n\t Unit price: " + it.getUnitPrice() +
-                                "\n\t Total worth: " + (it.getQuantity() * it.getUnitPrice()) +
-                                "\n");
-                    }
-                emailService.sendEmail(toEmailId, subject, body.toString());
-            }
-    }
-
-    @Async
-    public void sendMailToBuyer(String buyerId, String emailBody){
-        String toEmailId = buyerDetailsRepo.findById(buyerId).get().getEmailId();
-
-        String subject = "Order confirmation receipt";
-
-        emailService.sendEmail(toEmailId, subject, emailBody);
-    }
-
-    public void cancelOrder(String orderId, Role cancelledBy, String reason) {
-        int ordercancellationstatus = orderHistoryRepo.cancelOrder(orderId, OrderStatus.cancelled, cancelledBy, reason);
+        if(sellerId == null || cropId == null){
+            ordercancellationstatus = orderHistoryRepo.cancelWholeOrder(cancelledBy.name(), reason, orderId);//Hibernate's default for a native-query enum parameter is EnumType.ORDINAL, not the field's @Enumerated(STRING) annotation, that is why we are passing a string to the db, not the Role object
+        }else{
+            ordercancellationstatus = orderHistoryRepo.cancelOrderLine(cancelledBy.name(), reason, orderId, sellerId, cropId);//Hibernate's default for a native-query enum parameter is EnumType.ORDINAL, not the field's @Enumerated(STRING) annotation, that is why we are passing a string to the db, not the Role object
+        }
 
         if (ordercancellationstatus > 0) {
             entityManager.clear();
 
-            List<OrderHistory> orders = orderHistoryRepo.findAllByIdOrderId(orderId);//since we use embedded composite primary keys, we should use id.orderid, not just orderid
+            List<OrderHistory> orders;
+            if(sellerId == null || cropId == null) {
+                orders = orderHistoryRepo.findAllByIdOrderId(orderId);//since we use embedded composite primary keys, we should use id.orderid, not just orderid
+            }else{
+                //in this case, the orderHistory list will contain only one element
+                orders = orderHistoryRepo.findAllById(new OrderHistoryId(orderId, sellerId, cropId));//since we use embedded composite primary keys, we should use id.orderid, not just orderid
+            }
 
             if (!orders.isEmpty()) {
                 OrderHistory firstrow = orders.get(0);
@@ -167,7 +166,7 @@ public class OrderService {
                     }else{
                         body = String.format("Dear %s,\\n\\nYour order #%s has been CANCELLED the %s.\\nReason: %s\\n\\nBest regards,\\nFarmDregs Team", buyer.getIndustryName(), orderId, cancelledBy.name(), reason);
                     }
-                    emailService.sendEmail(buyer.getEmailId(), subject, body);
+                    sendMailInBackground.sendMailToBuyer(buyer.getBuyerId(), subject, body);
                 });
 
                 // Notify Seller(s)
@@ -185,7 +184,7 @@ public class OrderService {
                         }
                     } else {
                         cancelledOrderItems.put(oid.getSellerId(), new ArrayList<String>());
-                        cancelledOrderItems.get(oid.getSellerId()).add(oid.getSellerId());
+                        cancelledOrderItems.get(oid.getSellerId()).add(oid.getCropId());
                     }
                 }
 
@@ -198,13 +197,15 @@ public class OrderService {
                         }else{
                             body = String.format("Dear %s,\\n\\nOrder #%s for %s has been CANCELLED by the %s.\\nReason: %s\\n\\nBest regards,\\nFarmDregs Team", farmer.getFullName(), orderId, entry.getValue(), cancelledBy.name(), reason);
                         }
-                        emailService.sendEmail(farmer.getEmailId(), subject, body);
+
+                        sendMailInBackground.sendOrderCancellationEmailToSeller(farmer.getEmailId(), subject, body);
                     });
-                };
+                }
             }
+            return ordercancellationstatus >= 1;
         }else{
             System.err.println("order cancellation failed: "+ orderId);
-            throw new RuntimeException("order cancellation failed: "+ orderId);
+            return ordercancellationstatus >= 1;
         }
 
 
@@ -213,9 +214,10 @@ public class OrderService {
     //this service will be implemented completely after integrating a payment gateway
     public boolean completeOrderPayment(String orderId, PaymentStatus paymentStatus){
 
-        int ordercpaymentcompletionstatus = 0; //orderHistoryRepo.updatePaymentStatus(orderId, paymentStatus);
+        //since this service does not have a payment gateway integration, the orderpaymentcompletionstatus will remain 0
+        int orderpaymentcompletionstatus = 0; //orderHistoryRepo.updatePaymentStatus(orderId, paymentStatus);
 
-        if (ordercpaymentcompletionstatus > 0) {
+        if (orderpaymentcompletionstatus > 0) {
             entityManager.clear();
 
             List<OrderHistory> orders = orderHistoryRepo.findAllByIdOrderId(orderId);//since we use embedded composite primary keys, we should use id.orderid, not just orderid
@@ -246,7 +248,7 @@ public class OrderService {
                         }
                     } else {
                         OrderItems.put(oid.getSellerId(), new ArrayList<String>());
-                        OrderItems.get(oid.getSellerId()).add(oid.getSellerId());
+                        OrderItems.get(oid.getSellerId()).add(oid.getCropId());
                     }
                 }
 
@@ -258,11 +260,10 @@ public class OrderService {
                     });
                 }
             }
+            return true;
         }else{
             System.err.println("order cancellation failed: "+ orderId);
-            throw new RuntimeException("order cancellation failed: "+ orderId);
+            return false;
         }
-
-        return false;
     }
 }

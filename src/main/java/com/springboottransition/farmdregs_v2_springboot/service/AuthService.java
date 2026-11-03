@@ -28,20 +28,22 @@ public class AuthService {
 
     @Autowired private EmailService emailService;
 
-    public LoginResponseDTO authenticate(LoginRequestDTO request, HttpSession session) {
-        // Query database via Entity Optional
-        Optional<LoginCredentials> userOpt = loginRepo.findByUserIdAndRole(
-                request.getUsername(),
-                request.getRole()
-        );
+    public LoginResponseDTO authenticate(LoginRequestDTO requestDTO, HttpSession session) {
+        LoginCredentials user = loginRepo.findByUserIdAndRole( requestDTO.getUserid(), requestDTO.getRole() );
 
-        if (userOpt.isEmpty()) {
+        System.out.println("authservice: "+user.toString());
+
+        if (user == null) {
+            System.out.println("authservice: user object is null");
             return new LoginResponseDTO(false, "Invalid username or role.", null, null, null);
-        }else if(!passwordEncoder.matches(request.getPassword(), userOpt.get().getPassword())){
+        }else if(!user.getPassword().equalsIgnoreCase(requestDTO.getPassword())){//!passwordEncoder.matches(requestDTO.getPassword(), user.getPassword())){
+            System.out.println("authservice: password not matched");
+            System.out.println("authservice: "+user.getUserId() + user.getPassword() + user.getRole());
             return new LoginResponseDTO(false, "Invalid password.", null, null, null);
         }
 
-        LoginCredentials user = userOpt.get();
+        System.out.println("authservice: password matched");
+
         String displayName = null;//user.getUserId();
 
         //block to display the user's Full name at homepage
@@ -53,12 +55,14 @@ public class AuthService {
             Optional<BuyerDetails> buyer = buyerRepo.findById(user.getUserId());
             if (buyer.isPresent())
                 displayName = buyer.get().getIndustryName();
+        }else{
+            return new LoginResponseDTO(false, "Login failed: Role not matched",null, null, null );
         }
 
-        session.setAttribute("userid", user.getUserId());
-        session.setAttribute("role", user.getRole().name());
-        session.setAttribute("currentusername", displayName);
-        session.setAttribute("loginstatus", "alive");
+//        session.setAttribute("userid", user.getUserId());
+//        session.setAttribute("role", user.getRole().name());
+//        session.setAttribute("currentusername", displayName);
+//        session.setAttribute("loginstatus", "alive");
 
         return new LoginResponseDTO(true, "Login successful", user.getUserId(), displayName, user.getRole().name());
     }
@@ -97,20 +101,21 @@ public class AuthService {
     public boolean processForgotPassword(String email, String userid, String role){
 
         //LoginCredentials retrievedCredentials = null;
-        StringBuilder retrievedCredentials = null;
+        //StringBuilder retrievedCredentials = null;
+        int userAccountExistence = 0;
 
+        //if there is no user found for the query, then the count will be 0, not null
         if(role.equalsIgnoreCase("buyer")) {
-            retrievedCredentials = new StringBuilder(recoveryRepo.getBuyerId2(email, userid));
+            userAccountExistence = recoveryRepo.getBuyerId2(email, userid);
         }else if(role.equalsIgnoreCase("seller")) {
-            retrievedCredentials = new StringBuilder(recoveryRepo.getFarmerId2(email, userid));
+            userAccountExistence = recoveryRepo.getFarmerId2(email, userid);
         }
 
-        if(retrievedCredentials == null || retrievedCredentials.isEmpty()) {
+        if(userAccountExistence == 0) {
             System.out.println("status sent to the page: userid not found");
             return false;
         }else{
             System.out.println("status sent to the page: userid found");
-            System.out.println("mail directed to the user");
             return true;
         }
     }
@@ -176,10 +181,10 @@ public class AuthService {
     public boolean verifyOTP(Map<String, String> payload, HttpSession session) {
         String purpose = payload.get("purpose");//it decides the message for different intents, like tosenduserid, tosendpassword, and toupdatepassword
         String email = payload.get("email");
-        String sessionstoredotp = session.getAttribute(email).toString();
+        Object sessionstoredotp = session.getAttribute(email);
         String userenteredotp = payload.get("code");
 
-        if(sessionstoredotp.equalsIgnoreCase(userenteredotp)){
+        if(sessionstoredotp != null && sessionstoredotp.toString().equalsIgnoreCase(userenteredotp)){
             if(purpose.equalsIgnoreCase("tosenduserid")){
                 processPurpose(purpose,email,session);
                 session.removeAttribute(email);//remove otp from the session
@@ -202,7 +207,7 @@ public class AuthService {
                 }finally{
                     session.removeAttribute("email");
                     session.removeAttribute("newPassword");
-                    session.invalidate();
+                    session.invalidate();//the user will start a new session by logging in with new credentials
                 }
             }else{
                 return false;

@@ -9,14 +9,12 @@ import com.springboottransition.farmdregs_v2_springboot.repository.*;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -61,9 +59,10 @@ public class ProductService {
     @Transactional//for adding a new product
     public boolean addOrUpdateFarmerCrop(NewProductDTO newProductDTO) {//this is an overloaded method
 
-        FarmerCropJunctionId id = new FarmerCropJunctionId(newProductDTO.getCropwastename(), newProductDTO.getFarmerId());//(cropid, farmerid)
+        FarmerCropJunctionId id = new FarmerCropJunctionId(newProductDTO.getCropwastename(), newProductDTO.getFarmerid());//(cropid, farmerid)
 
         FarmerCropJunction crop = farmerCropRepo.findById(id).orElse(new FarmerCropJunction());
+
         crop.setId(id);
         crop.setNoOfUnitsAvailable(newProductDTO.getNoofunitsregistering());
         crop.setPricePerUnit(newProductDTO.getPriceperunit());
@@ -92,11 +91,11 @@ public class ProductService {
 
     @Transactional//for updating a product
     public boolean addOrUpdateFarmerCrop( EditItemDTO modificationdetails){//this is an overloaded method
-        FarmerCropJunctionId id = new FarmerCropJunctionId(modificationdetails.getCropId(), modificationdetails.getFarmerId());//(cropid, farmerid)
+        FarmerCropJunctionId id = new FarmerCropJunctionId(modificationdetails.getCropid(), modificationdetails.getFarmerId());//(cropid, farmerid)
 
-        int updatestatus = farmerCropRepo.updateStockAndPrice(modificationdetails.getCropId(), modificationdetails.getFarmerId(), modificationdetails.getNoofunitsavailable(), modificationdetails.getPriceperunit());
+        int updatestatus = farmerCropRepo.updateStockAndPrice(modificationdetails.getCropid(), modificationdetails.getFarmerId(), modificationdetails.getNoofunitsavailable(), modificationdetails.getPriceperunit());
 
-
+        System.out.println("update status: "+updatestatus+" crop id: "+modificationdetails.getCropid());
 
 //        byte[] imageFile;
 //
@@ -122,8 +121,10 @@ public class ProductService {
     public boolean deleteFarmerCrop(String cropId, String farmerId) {
         //FarmerCropJunctionId id = new FarmerCropJunctionId(cropId, farmerId);//fetching the row with both cropid and farmerid
         try {
-            farmerCropRepo.deleteById(new FarmerCropJunctionId(cropId, farmerId));//deleting the row by using the composite primary key or embedded keys
-            return true;
+            int result;
+            System.out.println("Product service: "+cropId+farmerId);
+            result = farmerCropRepo.deleteByCropIdAndFarmerId(cropId, farmerId);//deleting the row by using the composite primary key or embedded keys
+            return result > 0;
         }catch(Exception e){
             System.out.println(e.getMessage());
             return false;

@@ -217,7 +217,7 @@
     <main class="dashboard">
         <section class="welcome-section">
             <div class="welcome-text">
-                <h1>Welcome, <span id="username"></span>!</h1>
+                <h1>Welcome, <span id="userid"></span>!</h1>
                 <p>List your agricultural waste with ease on our user-friendly platform and reach a wider market of buyers looking for sustainable resources. We offer secure transactions and efficient logistics, making it simple for you to sell your agricultural waste and contribute to a circular economy.</p>
             </div>
             <div class="dashboard-image">
@@ -256,23 +256,23 @@
             })
             .then(data => {
                 if(data.currentusername) {
-                    document.getElementById('username').innerText = data.currentusername;
+                    document.getElementById('userid').innerText = data.currentusername;
                 } else {
-                    document.getElementById('username').innerText = 'Guest';
+                    document.getElementById('userid').innerText = 'Guest';
                 }
             })
-
-            function logout() {
-                console.log('Logging out user...');
-                if(confirm("Are you sure to you want to logout?")){
-                    fetch("/api/auth/logout", { method: "POST" }).then(() => {
-                        window.location.href = "loginpage.html"
-                    });
-                    alert('Logged out successfully!');
-                }
-            }
-
         });
+
+        function logout() {
+            console.log('Logging out user...');
+            if(confirm("Are you sure to you want to logout?")){
+                fetch("/api/auth/logout", { method: "POST" }).then(() => {
+                    window.location.href = "loginpage.html"
+                });
+                alert('Logged out successfully!');
+            }
+        }
+
     </script>
 </body>
 </html>

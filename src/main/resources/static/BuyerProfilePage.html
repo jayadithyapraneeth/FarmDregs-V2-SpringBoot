@@ -607,13 +607,8 @@
               </div>
 
               <div class="form-group">
-                <label for="phone">Phone Number *</label>
-                <input type="tel" id="phone" value="+91 98765 43210" disabled required>
-              </div>
-
-              <div class="form-group">
-                <label for="alternatePhone">Alternate Phone</label>
-                <input type="tel" id="alternatephone" value="+91 98765 43211" disabled>
+                <label for="phoneno">Phone Number *</label>
+                <input type="tel" id="phoneno" value="+91 98765 43210" disabled required>
               </div>
 
               <div class="form-group">
@@ -672,6 +667,7 @@
     // Sample data (replace with fetch from servlet)
     let isEditMode = false;
     let originalFormData = {};
+    let buyerid;
 
     // Initialize
     document.addEventListener('DOMContentLoaded', function () {
@@ -688,10 +684,10 @@
         			industryname: data.industryname,
         			industrytype: data.industrytype,
         			email: data.email,
-        			phone: data.phone,
-        			alternatephone: data.alternatephone,
+        			phoneno: data.phone,
         			gstin: data.gstin,
-        			address: data.address
+        			address: data.address,
+                    buyerid: data.buyerid
         		}
         		
         	    //updating the profile details
@@ -702,8 +698,7 @@
         		document.getElementById('industryname').value = data.industryname;
         		document.getElementById('industrytype').value = data.industrytype;
         		document.getElementById('email').value = data.email;
-        		document.getElementById('phone').value = data.phone;
-        		document.getElementById('alternatephone').value = data.alternatephone;
+        		document.getElementById('phoneno').value = data.phone;
         		document.getElementById('gstin').value = data.gstin;
         		document.getElementById('address').value = data.address;
         	}
@@ -711,8 +706,8 @@
 
       fetch('/api/orders/buyer').then(res => res.json()).then(orders => {
         if (!Array.isArray(orders)) return;
-        const total = orders.length;
-        const active = orders.filter(o => o.status === 'accepted' || o.status === 'placed').length;
+        const total = orders.length;//this includes rejected, cancelled, and delivered orders
+        const active = orders.filter(o => o.status === 'accepted').length;
         const pending = orders.filter(o => o.status === 'placed').length;
         document.getElementById('dashTotalOrders').innerText = total;
         document.getElementById('dashActiveOrders').innerText = active;
@@ -765,8 +760,7 @@
       // Restore original values
       document.getElementById('industryname').value = originalFormData.industryname || 'BioPower Industries';
       document.getElementById('industrytype').value = originalFormData.industrytype || 'Biomass Energy Producer';
-      document.getElementById('phone').value = originalFormData.phone || '+91 98765 43210';
-      document.getElementById('alternatephone').value = originalFormData.alternatephone || '+91 98765 43211';
+      document.getElementById('phoneno').value = originalFormData.phoneno || '+91 98765 43210';
       document.getElementById('gstin').value = originalFormData.gstin || '29ABCDE1234F1Z5';
       document.getElementById('address').value = originalFormData.address || 'Plot No. 45, Industrial Area Phase-2, Hyderabad, Telangana - 500032, India';
       
@@ -781,8 +775,7 @@
           industryname: document.getElementById('industryname').value,
           industrytype: document.getElementById('industrytype').value,
           email: document.getElementById('email').value,
-          phone: document.getElementById('phone').value,
-          alternatephone: document.getElementById('alternatephone').value,
+          phoneno: document.getElementById('phoneno').value,
           gstin: document.getElementById('gstin').value,
           address: document.getElementById('address').value
         };
@@ -796,7 +789,7 @@
         
          if(response.ok){
 	        	const status = await response.json();
-	        	if(status.status === "success"){
+	        	if(status.status === "successful"){
 	        		
 	         		isEditMode = false;
 	         		const inputs = document.querySelectorAll('#profileForm input, #profileForm textarea');
@@ -821,8 +814,7 @@
 	                //alert("Profile updated successfully");
 	                
 	           }else if(status.status === "failure"){
-             		alert()("Profile update failed. Please try again.");
-             	
+             		alert("Profile update failed. Please try again.");
              		location.reload();
                }
 	     }else{
@@ -836,6 +828,11 @@
       document.getElementById('passwordModal').classList.add('active');
       document.getElementById('passwordForm').reset();
       hideAlert('passwordAlert');
+
+      const emailid = document.getElementById("emailid");
+
+      window.location.href = `PasswordResetPage2.html?email=${emailid}&userid=${buyerid}`;
+
     }
 
     function closePasswordModal() {

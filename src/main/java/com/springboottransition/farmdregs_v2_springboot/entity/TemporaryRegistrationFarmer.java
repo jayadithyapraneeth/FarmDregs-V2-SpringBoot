@@ -18,8 +18,8 @@ public class TemporaryRegistrationFarmer {
     @Column(name = "farmerid", length = 15, nullable = false)
     private String username;
 
-    @Column(name = "phone", precision = 10, scale = 0, nullable = false)
-    private BigDecimal phone;
+    @Column(name = "phoneno", precision = 10, scale = 0, nullable = false)
+    private BigDecimal phoneno;
 
     @Column(name = "emailid", length = 70)
     private String email;
@@ -44,8 +44,8 @@ public class TemporaryRegistrationFarmer {
     public String getFarmerId() { return username; }
     public void setFarmerId(String farmerId) { this.username = farmerId; }
 
-    public BigDecimal getPhone() { return phone; }
-    public void setPhone(BigDecimal phone) { this.phone = phone; }
+    public BigDecimal getPhoneno() { return phoneno; }
+    public void setPhoneno(BigDecimal phoneno) { this.phoneno = phoneno; }
 
     public String getEmailId() { return email; }
     public void setEmailId(String emailId) { this.email = emailId; }

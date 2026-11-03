@@ -8,9 +8,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.UUID;
@@ -101,7 +98,7 @@ public class RegistrationService {
         FarmerDetails farmer = new FarmerDetails();
         farmer.setFarmerId(temp.getFarmerId());
         farmer.setFullName(temp.getFullName());
-        farmer.setPhoneNo(temp.getPhone());
+        farmer.setPhoneNo(temp.getPhoneno());
         farmer.setEmailId(temp.getEmailId());
         farmer.setFarmerAddress(temp.getAddress());
         farmer.setDateRegistered(LocalDateTime.now());

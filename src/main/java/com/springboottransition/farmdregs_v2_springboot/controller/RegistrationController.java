@@ -24,7 +24,7 @@ public class RegistrationController {
     @Autowired private BuyerDetailsRepository buyerDetailsRepository;
 
     @PostMapping("/buyer")
-    public ResponseEntity<?> registerBuyer(@ModelAttribute TemporaryRegistrationBuyer buyer, HttpSession session) {
+    public ResponseEntity<?> registerBuyer(@RequestBody TemporaryRegistrationBuyer buyer, HttpSession session) {
 
         RegistrationStatusMessage existingAccountStatus = checkUserAccountExistenceStatus(buyer.getIndustryId(), buyer.getEmailId(), "buyer");
 

@@ -43,9 +43,9 @@ public class NewProductDTO {
         this.productcategory = productcategory;
     }
 
-    public String getFarmerId() {
+    public String getFarmerid() {
         return farmerid;
-    }public void setFarmerId(String farmerid) {
+    }public void setFarmerid(String farmerid) {
         this.farmerid = farmerid;
     }
 

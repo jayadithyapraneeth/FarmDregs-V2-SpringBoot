@@ -255,6 +255,34 @@
         reader.readAsDataURL(file);
       }
     });
+
+    const form = document.getElementById("newproductform");
+    form.onsubmit = async function(e){
+      e.preventDefault();
+
+      const formdata = new FormData(form);
+
+      const response = await fetch("/api/products/save-with-image", {method: "POST",
+        body: formdata }).catch(err => {alert("Error: Product registration failed")});
+
+      if(response.ok) {
+        const responsedata = await response.json();
+        if (responsedata.status === "success") {
+          alert(`${responsedata.message}`);
+          setTimeout(() => {
+            window.location.href = 'ExistingProductsPage.html';
+          }, 2000);
+        }
+      }else{
+        alert(`${responsedata.message}`);
+        setTimeout(() => {
+          window.location.href = 'SellersHomePage.html';
+        }, 2000);
+      }
+
+
+    }
+
   </script>
 </body>
 </html>

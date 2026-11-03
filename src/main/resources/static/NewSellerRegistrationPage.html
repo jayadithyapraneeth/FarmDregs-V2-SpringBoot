@@ -42,20 +42,23 @@
   <div class="form-container">
     <h2>Seller Registration</h2>
     <form id="registrationform" action="/api/registration/seller" method="post">
-      <label for="username">Username:</label>
-      <input type="text" id="username" name="username" required />
+      <label for="userid">Username:</label>
+      <input type="text" id="userid" name="username" required />
 
       <label for="password">Password:</label>
       <input type="password" id="password" name="password" required />
 
+      <label for="confirm_password">Password:</label>
+      <input type="password" id="confirm_password" name="confirm_password" required />
+
       <label for="fullname">Full Name:</label>
-      <input type="text" id="fullname" name="name" required />
+      <input type="text" id="fullname" name="fullname" required />
 
       <label for="email">Email:</label>
       <input type="email" id="email" name="email" />
 
       <label for="phoneno">Phone Number:</label>
-      <input type="tel" id="phoneno" name="phoneno" pattern="[0-9]{10}" title="Enter a 10-digit phone number" required />
+      <input type="tel" id="phoneno" name="phoneno" pattern="[0-9]{10}" title="Enter a 10-digit phoneno number" required />
 
       <label for="location">Location:</label>
       <textarea id="location" name="location" rows="3" required></textarea>
@@ -86,15 +89,14 @@
       return;
     }
 
-    const response = fetch("/api/registration/seller", {
+    const response = await fetch("/api/registration/seller", {
       method: "POST", headers: {'Content-Type': 'application/json'},
-      body: formdata
-    });
+      body: JSON.stringify(Object.fromEntries(formdata.entries()))});
 
     const registrationresponsedata = await response.json();
 
     if (response.ok) {
-      window.location.href = `EmailVerificationPage.html?email:${document.getElementById("email")}`;
+      window.location.href = `EmailVerificationPage.html?email=${document.getElementById("email").value}`;
     } else {
       showErr(registrationresponsedata.message || "Error");
       window.location.href = "index.html";

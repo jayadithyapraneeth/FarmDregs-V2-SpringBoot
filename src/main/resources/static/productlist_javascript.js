@@ -28,22 +28,61 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderCart();
 });
 
-/* ---------------- 1. Session ---------------- */
 async function checkUserSession() {
   isGuestUser = true;
   try {
-    const res = await fetch("/api/user/current", { method: 'GET' });
-    if (res.ok) {
-      const user = await res.json();
-      if (user && user.userId && user.loginstatus !== 'died') {
-        isGuestUser = false;
-      }
-    }else {
-      console.log(res.body.toString());//"401 error: The guest user has limited access with zero credentials"
+    const res = await fetch('/api/user/current', {
+      method: 'GET',
+      credentials: 'same-origin',
+      headers: {'Accept': 'application/json'}
+    });
+
+    if (!res.ok) {
+      // 401 is the expected case for a real guest — log quietly.
+      console.warn('[session] /api/user/current →', res.status);
+      updateSessionIndicator(null);
+      return;
+    }
+
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      console.warn('[session] unexpected content-type:', contentType);
+      updateSessionIndicator(null);
+      return;
+    }
+
+    const user = await res.json();
+    if (user != null && user.userid) {
+      alert("active user: "+user.userid);
+      isGuestUser = false;
+      updateSessionIndicator(user);
+      console.info('[session] signed in as', user.userId, 'role=' + (user.role || '?'));
+    } else {
+      console.warn('[session] 200 but no userId in payload:', user);
+      updateSessionIndicator(null);
     }
   } catch (e) {
+    console.error('[session] fetch threw:', e);
+    updateSessionIndicator(null);
     isGuestUser = true;
   }
+}
+
+function updateSessionIndicator(user) {
+  const bar = document.querySelector('.appbar-inner');
+  if (!bar) return;
+  let sessionindicator = document.getElementById('session-indicator');
+  if (!sessionindicator) {
+    sessionindicator = document.createElement('div');
+    sessionindicator.id = 'session-indicator';
+    sessionindicator.style.cssText = 'font-size:.85rem;color:#b7c3d6;margin-left:12px;';
+    bar.appendChild(sessionindicator);
+  }
+  if (!user) {
+    sessionindicator.textContent = 'Guest';
+    return;
+  }
+  sessionindicator.textContent = `Signed in: ${user.currentusername || user.userId} (${user.role || ''})`;
 }
 
 /* ---------------- 2. Catalog fetch ---------------- */
@@ -147,7 +186,7 @@ function render() {
   const summary = document.getElementById('summary');
   if (!grid) return;
 
-  const q     = (document.getElementById('search')?.value || '').trim().toLowerCase();
+  const q= (document.getElementById('search')?.value || '').trim().toLowerCase();
   const cat   = document.getElementById('category')?.value || '';
   const region= document.getElementById('region')?.value || '';
   const avail = document.getElementById('availability')?.value || '';
@@ -205,9 +244,8 @@ function buildCard(p) {
   const unit    = p.unitType || 'kg';
   const minP    = Number(p.minPricePerUnit || 0);
   const maxP    = Number(p.maxPricePerUnit || 0);
-  const priceTxt = (minP && maxP)
-    ? `${inr(minP)} - ${inr(maxP)}`
-    : (minP ? `${inr(minP)}+` : 'Ask price');
+  const priceTxt = (minP && maxP) ? `${inr(minP)} - ${inr(maxP)}` : (minP ? `${inr(minP)}+` : 'Ask price');
+  //const priceTxt = p.priceperunit;
 
   const card = document.createElement('div');
   card.className = 'card';
@@ -276,7 +314,7 @@ function openSupplierModal(cropId) {
   modal.querySelector('#modal-close-btn').addEventListener('click', close);
   backdrop.addEventListener('click', e => { if (e.target === backdrop) close(); });
 
-  fetch(`/api/products/farmers/${encodeURIComponent(cropId)}`, { method: 'GET' })
+  fetch(`/api/products/farmers/${cropId}`, { method: 'GET' })
     .then(res => {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.json();
@@ -300,7 +338,7 @@ function renderFarmerRows(cropId, farmers) {
   }
 
   farmers.forEach(f => {
-    const phoneDisplay = isGuestUser ? '🔒 Login to view contact' : (f.contactNumber || '—');
+    const phoneDisplay = isGuestUser ? '🔒 Login to view contact': (f.contactNumber || '—');
     const row = document.createElement('div');
     row.className = 'farmer-row';
     row.innerHTML = `

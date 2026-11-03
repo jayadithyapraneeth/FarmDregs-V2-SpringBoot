@@ -227,7 +227,10 @@
       <div class="card" style="max-width: 450px; margin: 50px auto; padding: 20px; background: white; border-radius: 8px;">
         <h3>Edit Product Listing</h3>
         <form id="editProductForm" style="margin-top: 15px;">
-          <input type="hidden" id="editCropId">
+          <div style="margin-bottom: 12px;">
+            <label>Crop Id: </label>
+            <input type="text" id="editCropIdValue" class="search-box" style="width:100%; margin-top:5px;" disabled>
+          </div>
           <div style="margin-bottom: 12px;">
             <label>Available Stock (kg):</label>
             <input type="number" id="editUnits" class="search-box" style="width:100%; margin-top:5px;" required min="0">
@@ -292,7 +295,7 @@
   <script>
 
     document.addEventListener('DOMContentLoaded',
-            function () { loadSellerProducts(); openEditModal("crop1", 5778,90 ); });
+            function () { loadSellerProducts();});
 
     function loadSellerProducts() {
 
@@ -325,7 +328,7 @@
                     <td class='amount'>₹${p.totalWorth}</td>
                     <td><span class='status-badge ${p.availabilityStatus.toLowerCase()}'>${p.availabilityStatus}</span></td>
                     <td>
-		     <button class='action-btn edit-btn' onclick="openEditModal('${p.cropId},${p.noOfUnitsAvailable}, ${p.pricePerUnit}')">Edit</button>
+		     <button class='action-btn edit-btn' onclick="openEditModal('${p.cropId}','${p.noOfUnitsAvailable}', '${p.pricePerUnit}')">Edit</button>
                      <button class='action-btn delete-btn' onclick="deleteProduct('${p.cropId}')">Delete</button>
                     </td> `;
 
@@ -351,7 +354,7 @@
 //     }
 // }
     function openEditModal(cropId, units, price) {
-      document.getElementById('editCropId').value = cropId;
+      document.getElementById('editCropIdValue').value = cropId;
       document.getElementById('editUnits').value = units;
       document.getElementById('editPrice').value = price;
       document.getElementById('editModal').style.display = 'block';
@@ -363,18 +366,22 @@
 
     document.getElementById('editProductForm').addEventListener('submit', async function (e) {
       e.preventDefault();
-      const cropId = document.getElementById('editCropId').value;
+
+      const cropId = document.getElementById('editCropIdValue').value;
+      console.log("cropid:"+cropId);
       const units = parseInt(document.getElementById('editUnits').value, 10);
       const price = parseInt(document.getElementById('editPrice').value, 10);
 
-      const response = await fetch(`/api/products/edit/${cropId}`, {
+      const response = await fetch(`/api/products/edit-product`, {
         method: 'PUT',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({cropid: cropId, noofunitsavailable: units, priceperunit: price})
-      }).then(res => res.json()).catch(err => alert('Failed to update product.'));
+        body: JSON.stringify({cropid: cropId.toString(), noofunitsavailable: units, priceperunit: price})
+      }).catch(err => alert('Failed to update product.'));
+
 
       if (response.ok) {
-        alert(response.message || "Product updeted successfully");
+        const data = response.json();
+        alert(data.message || "Product updated successfully");
         closeEditModal();
         loadSellerProducts();
       } else {

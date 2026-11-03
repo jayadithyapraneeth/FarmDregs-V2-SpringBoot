@@ -7,6 +7,7 @@ public class FarmerProfileUpdateDTO {
         private String emailid;
         private BigDecimal phoneno;
         private String farmeraddress;
+        private byte[] profilepicture;
 
         public String getFullName() {
             return this.fullname;
@@ -31,5 +32,7 @@ public class FarmerProfileUpdateDTO {
         }public void setFarmerAddress(String address) {
             this.farmeraddress = address;
         }
+
+        public byte[] getProfilePicture() { return this.profilepicture; }public void setProfilePicture(byte[] profilepicture) { this.profilepicture = profilepicture; }
 
 }

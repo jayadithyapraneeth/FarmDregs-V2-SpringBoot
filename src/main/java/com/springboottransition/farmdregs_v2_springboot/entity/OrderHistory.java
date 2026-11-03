@@ -14,6 +14,9 @@ public class OrderHistory {
     @Column(name = "buyerid", length = 30, nullable = false)
     private String buyerId;
 
+//    @Column(name = "sellerid", length = 30, nullable = false)
+//    private String sellerId;
+
     @Column(name = "noofunits", nullable = false) private Integer noOfUnits;//noounitsordered
     @Column(name = "orderworth", nullable = false) private Integer orderWorth;
     @Column(name = "totalpayable", nullable = false) private Integer totalPayable;
@@ -90,4 +93,7 @@ public class OrderHistory {
 
     public Role getCancelledby() { return cancelledby; }
     public void setCancelledby(Role cancelledby) { this.cancelledby = cancelledby; }
+
+//    public String getSellerId() { return sellerId; }
+//    public void setSellerId(String sellerId) { this.sellerId = sellerId; }
 }

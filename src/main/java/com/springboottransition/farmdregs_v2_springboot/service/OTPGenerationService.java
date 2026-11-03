@@ -1,5 +1,8 @@
 package com.springboottransition.farmdregs_v2_springboot.service;
 
+import org.springframework.stereotype.Service;
+
+@Service
 public class OTPGenerationService {
 
     public String getOtp(String regToken){//only accessible to an initialized variable or object

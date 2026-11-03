@@ -1,9 +1,5 @@
 package com.springboottransition.farmdregs_v2_springboot.dto;
 
-import org.springframework.web.multipart.MultipartFile;
-
-import java.io.IOException;
-
 public class EditItemDTO {
     private String cropid;
     private Integer priceperunit;
@@ -11,15 +7,15 @@ public class EditItemDTO {
     private Integer noofunitsavailable;
     //private MultipartFile productimage;
 
-    public String getCropId() {
+    public String getCropid() {
         return cropid;
-    }public void setCropId(String cropid) {
+    } public void setCropid(String cropid) {
         this.cropid = cropid;
     }
 
     public Integer getNoofunitsavailable() {
         return noofunitsavailable;
-    }public void setNoofunitsregistering(Integer noofunitsavailable) {
+    }public void setNoofunitsavailable(Integer noofunitsavailable) {
         this.noofunitsavailable = noofunitsavailable;
     }
 

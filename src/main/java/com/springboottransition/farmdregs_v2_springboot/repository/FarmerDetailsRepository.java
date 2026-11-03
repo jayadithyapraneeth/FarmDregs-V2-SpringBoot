@@ -20,14 +20,8 @@ public interface FarmerDetailsRepository extends JpaRepository<FarmerDetails, St
 
     Optional<FarmerDetails> findById(String farmerId);
 
-    @Query("SELECT f.profilePicture FROM FarmerDetails f WHERE f.farmerId = :farmerId")
+    @Query(value="SELECT f.profilepicture FROM farmerdetails f WHERE f.farmerid = :farmerId", nativeQuery = true)
     Optional<byte[]> findProfilePictureByFarmerId(@Param("farmerId") String farmerId);
-
-
-
-//    @Query("update farmerdetails set fullname = :fullname, emailid = :emailid, phoneno = :phoneno, farmeraddress = farmeraddress where farmerid = :farmerid")
-//    int updateFarmerDetails(String fullname, String emailid, BigDecimal phoneno, String farmeraddress, String farmerid);
-
 }
 
 

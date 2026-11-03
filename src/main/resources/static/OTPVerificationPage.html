@@ -2,15 +2,6 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Title</title>
-</head>
-<body>
-
-</body>
-</html><!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Email Verification - AgriWaste Trading</title>
     <style>
@@ -627,12 +618,10 @@
                     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json, text/plain;q=0.8, */*;q=0.5' },
                     body: JSON.stringify({code: cleanCode, email: email, purpose: purpose})//here email=key, code=value for otp verification
                 });
-                let ok = resp.ok; let data = null;
-                const ctype = resp.headers.get('content-type') || '';
-                if(ctype.includes('application/json')) { data = await resp.json().catch(()=>({})); }
-                else { await resp.text().catch(()=> ''); }
 
-                if(ok && (!data || data.verified === true || data.success === true)) {
+
+                if(resp.ok) {
+                    const data = resp.json();
                     if(purpose === 'tosenduserid'){
                         this.setState('success');
                         this.userSuccessMessage = "Your email address has been successfully verified. Your USERID has been recovered and sent to your registered email address:"
@@ -650,6 +639,10 @@
                     }
                     //upon successful verification of the email, everyone will be redirected to loginpage.html
                 } else {
+                    alert("error processing the otp, please try again");
+                    setTimeout(s => {
+                        window.location.href = "loginpage.html";
+                    }, 2000);
                     const msg = (data && (data.message || data.error)) || 'Invalid verification code. Please try again.';
                     this.showError(msg);
                     this.setState('error');

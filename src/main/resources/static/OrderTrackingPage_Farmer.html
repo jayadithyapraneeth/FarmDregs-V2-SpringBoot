@@ -65,16 +65,25 @@
     .badge{
       display:inline-block; padding:4px 8px; border-radius:999px; font-size:0.8rem; font-weight:600;
     }
-    .status-new{ background:#e3f2fd; color:#1565c0; }
-    .status-processing{ background:#fff3e0; color:#ef6c00; }
-    .status-shipped{ background:#e8f5e9; color:#2e7d32; }
-    .status-delivered{ background:#e8f5e9; color:#2e7d32; }
-    .status-cancelled{ background:#ffebee; color:#c62828; }
+    .status-placed    { background:#e3f2fd; color:#1565c0; }
+    .status-accepted  { background:#e8f5e9; color:#2e7d32; }
+    .status-rejected  { background:#ffebee; color:#c62828; }
+    .status-delivered { background:#e8f5e9; color:#1b5e20; }
+    .status-cancelled { background:#ffebee; color:#b71c1c; }
     .pay-paid{ background:#e8f5e9; color:#1b5e20; }
     .pay-pending{ background:#fff3e0; color:#e65100; }
-    .pay-failed{ background:#ffebee; color:#b71c1c; }
+    .pay-denied{ background:#ffebee; color:#b71c1c; }
     .empty{ padding:22px; text-align:center; color:#555; }
     .meta{ color:var(--muted); font-size:0.85rem; }
+    .action-btn{
+      border:none; border-radius:6px; padding:6px 12px;
+      font-size:0.85rem; font-weight:600; cursor:pointer;
+      transition: filter .15s ease;
+    }
+    .action-btn:hover:not(:disabled){ filter: brightness(0.92); }
+    .action-btn:disabled{ opacity:0.45; cursor:not-allowed; }
+    .accept-btn{ background:#2e7d32; color:#fff; }
+    .reject-btn{ background:#c62828; color:#fff; }
     @media (max-width:800px){
       thead th:nth-child(4), tbody td:nth-child(4){ min-width:220px; }
       thead th, tbody td{ white-space:nowrap; }
@@ -82,71 +91,189 @@
   </style>
 </head>
 <body>
-  <div class='appbar'>
-    <h1>Orders</h1>
-    <span class='meta'>Updated just now</span>
+<div class='appbar'>
+  <h1>Orders</h1>
+  <span class='meta'>Updated just now</span>
+</div>
+<div class='container'>
+  <div class='header'>
+    <h2>Orders Received</h2>
   </div>
-  <div class='container'>
-    <div class='header'>
-      <h2>Orders Received</h2>
-    </div>
-    <div class='table-wrap'>
-      <table id ="ordersTable">
-        <thead>
-          <tr>
-            <th>Order ID</th>
-            <th>Item</th>
-            <th>Qty</th>
-            <th>Departure Address</th>
-            <th>Order Worth</th>
-            <th>Order Date</th>
-            <th>Order Status</th>
-            <th>Payment Status</th>
-            <th>Delivered Date</th>
-            <th>Payment Date</th>
-          </tr>
-        </thead>
-        <tbody>
-        </tbody>
-      </table>
-    </div>
+  <div class='table-wrap'>
+    <table id="ordersTable">
+      <thead>
+      <tr>
+        <th>Order ID</th>
+        <th>Item</th>
+        <th>Qty</th>
+        <th>Departure Address</th>
+        <th>Order Worth</th>
+        <th>Order Date</th>
+        <th>Order Status</th>
+        <th>Payment Status</th>
+        <th>Delivered Date</th>
+        <th>Payment Date</th>
+        <th>Accept</th>
+        <th>Reject</th>
+      </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
   </div>
-  
-  <script>
-    document.addEventListener("DOMContentLoaded", function() {
-      // Fetch orders from the server
-      const tbody = document.querySelector('#ordersTable tbody');
-      fetch("/api/orders/farmer",{method: 'GET'})
-        .then(response => response.json())
-        .then(data => {
-          tbody.innerHTML = ''; // Clear existing rows
+</div>
 
-          if(data.length === 0 || !data) {
-        	  const row = document.createElement('tr');
-            row.innerHTML = `<td colspan='10' class='empty'>No orders received yet. When a buyer places an order, it will appear here.</td>`;
-            tbody.appendChild(row);
-          }else{
-        	  data.forEach(order => {
-                  const row = document.createElement('tr');
-                  row.innerHTML = `
-                    <td>${order.id.orderId}</td>
-                    <td>${order.cropId}</td>
-                    <td>${order.noOfUnits}</td>
-                    <td>${order.toAddress}</td>
-                    <td class='amount'>₹${order.orderWorth}</td>
-                    <td>${order.date}</td>
-                    <td><span class='badge status-${order.status.toLowerCase()}'>${order.status}</span></td>
-                    <td><span class='badge pay-${order.paymentStatus.toLowerCase()}'>${order.paymentStatus}</span></td>
-                    <td>${order.deliveredDate}</td>
-                    <td>${order.paymentDate}</td>
-                  `;
-                  tbody.appendChild(row);
-                });
-          }
-        });
-    });
-          
-  </script>
-  
+<script>
+  const ORDERS_URL = '/api/orders/farmer';
+  const STATUS_URL = '/api/orders/status';
+
+  document.addEventListener('DOMContentLoaded', loadOrders);
+
+  /* ---------------- Load ---------------- */
+  async function loadOrders() {
+    const tbody = document.querySelector('#ordersTable tbody');
+    tbody.innerHTML = `<tr><td colspan="12" class="empty">Loading orders…</td></tr>`;
+    try {
+      const res = await fetch(ORDERS_URL, {
+        method: 'GET',
+        headers: { 'Accept': 'application/json' }
+      });
+      if (res.status === 401) {
+        window.location.href = 'loginpage.html?error=Session%20expired';
+        return;
+      }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const orders = await res.json();
+      renderOrders(Array.isArray(orders) ? orders : []);
+    } catch (err) {
+      console.error('Failed to load orders:', err);
+      tbody.innerHTML =
+              `<tr><td colspan="12" class="empty">Failed to load orders. Please refresh the page.</td></tr>`;
+    }
+  }
+
+  /* ---------------- Render ---------------- */
+  function renderOrders(orders) {
+    const tbody = document.querySelector('#ordersTable tbody');
+    tbody.innerHTML = '';
+    if (!orders.length) {
+      tbody.innerHTML =
+              `<tr><td colspan="12" class="empty">No orders received yet. When a buyer places an order, it will appear here.</td></tr>`;
+      return;
+    }
+    orders.forEach(o => tbody.appendChild(buildRow(o)));
+  }
+
+  function buildRow(order) {
+    // JSON shape: { id: { orderId, sellerId, cropId }, buyerId, noOfUnits, orderWorth,
+    //              fromAddress, toAddress, status, paymentStatus, date,
+    //              deliveredDate, paymentDate, unitPrice, ... }
+    const orderId   = order.id.orderId;
+    const cropId    = order.id.cropId;
+    const status    = String(order.status).toLowerCase();
+    const payStatus = String(order.paymentStatus).toLowerCase();
+    const canAct    = status === 'placed';
+
+    const tr = document.createElement('tr');
+    tr.dataset.orderId = orderId;
+    tr.dataset.cropId  = cropId;
+
+    tr.innerHTML = `
+        <td class="mono">${escapeHtml(orderId)}</td>
+        <td>${escapeHtml(cropId)}</td>
+        <td>${escapeHtml(String(order.noOfUnits))}</td>
+        <td>${escapeHtml(order.toAddress)}</td>
+        <td class="amount">₹${escapeHtml(String(order.orderWorth))}</td>
+        <td>${formatDate(order.date)}</td>
+        <td><span class="badge status-${escapeHtml(status)}">${escapeHtml(status)}</span></td>
+        <td><span class="badge pay-${escapeHtml(payStatus)}">${escapeHtml(payStatus)}</span></td>
+        <td>${formatDate(order.deliveredDate)}</td>
+        <td>${formatDate(order.paymentDate)}</td>
+        <td>
+          <button type="button" class="action-btn accept-btn"
+                  data-order-id="${escapeHtml(orderId)}"
+                  data-crop-id="${escapeHtml(cropId)}"
+                  ${canAct ? '' : 'disabled'}>Accept</button>
+        </td>
+        <td>
+          <button type="button" class="action-btn reject-btn"
+                  data-order-id="${escapeHtml(orderId)}"
+                  data-crop-id="${escapeHtml(cropId)}"
+                  ${canAct ? '' : 'disabled'}>Reject</button>
+        </td>`;
+
+    if (canAct) {
+      tr.querySelector('.accept-btn').addEventListener('click', onAccept);
+      tr.querySelector('.reject-btn').addEventListener('click', onReject);
+    }
+    return tr;
+  }
+
+  /* ---------------- Actions ---------------- */
+  function onAccept(ev) {
+    const b = ev.currentTarget;
+    if (!confirm(`Accept this order?\nOrder: ${b.dataset.orderId}\nCrop:  ${b.dataset.cropId}`)) return;
+    updateStatus(b.dataset.orderId, b.dataset.cropId, 'accepted', b);
+  }
+
+  function onReject(ev) {
+    const b = ev.currentTarget;
+    if (!confirm(`Reject this order?\nOrder: ${b.dataset.orderId}\nCrop:  ${b.dataset.cropId}`)) return;
+    updateStatus(b.dataset.orderId, b.dataset.cropId, 'rejected', b);
+  }
+
+  async function updateStatus(orderId, cropId, status, btn) {
+    const originalText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '…';
+
+    try {
+      // Spring: @PutMapping("/status") @RequestParam String orderId, String cropId, OrderStatus status
+      const url = `/api/orders/status?orderid=${encodeURIComponent(orderId)}&cropid=${encodeURIComponent(cropId)}&status=${encodeURIComponent(status)}`;
+
+      const res = await fetch(url, {
+        method: 'PUT',
+        headers: { 'Accept': 'application/json' }
+      });
+
+      if (res.status === 401) {
+        window.location.href = 'loginpage.html?error=Session%20expired';
+        return;
+      }
+
+      // Controller returns 200 in both success and failure cases;
+      // on failure the body is { status: "failed", message: "..." }.
+      const body = await res.json();
+
+      if (res.ok && body.status === 'failed') {
+        throw new Error(body.message || ('HTTP ' + res.status));
+      }
+
+      // Refresh from server so trigger-driven side effects are reflected
+      // (accept fires `updatefarmercropunits`, which decrements stock).
+      await loadOrders();
+
+    } catch (err) {
+      console.error('Order status update failed:', err);
+      alert('Could not update order status:\n' + (err.message || err));
+      // Restore button so the farmer can retry
+      btn.disabled = false;
+      btn.textContent = originalText;
+    }
+  }
+
+  /* ---------------- Helpers ---------------- */
+  function escapeHtml(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => (
+            { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]
+    ));
+  }
+
+  function formatDate(v) {
+    if (!v) return '—';
+    const d = new Date(v);
+    if (isNaN(d.getTime())) return String(v);
+    return d.toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' });
+  }
+</script>
 </body>
 </html>

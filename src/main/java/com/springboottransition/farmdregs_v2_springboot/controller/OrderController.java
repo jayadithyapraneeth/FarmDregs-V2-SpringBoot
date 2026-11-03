@@ -46,7 +46,7 @@ public class OrderController {
     }
 
     @PostMapping("/place")//placing a new order
-    public ResponseEntity<?> placeOrder(@RequestParam(required = false) String deliveryAddress, @RequestBody List<OrderItemDTO> items, HttpSession session) {
+    public ResponseEntity<?> placeOrder(@RequestParam("deliveryAddress") String deliveryAddress, @RequestBody List<OrderItemDTO> items, HttpSession session) {
         String buyerId = (String) session.getAttribute("userid");
         if (buyerId == null) {
             return ResponseEntity.status(401).body(Map.of("error", "Unauthorized"));
@@ -57,15 +57,15 @@ public class OrderController {
         return ResponseEntity.ok(Map.of("status", "success", "orderId", orderId));
     }
 
-    //this endpoint will not be used in the current implementation of the project
-    @PutMapping("/status")//status update is an administration level manual-request, used by logistics handlers
-    public ResponseEntity<?> updateOrderStatus(@RequestParam String orderId, @RequestParam String cropId, @RequestParam OrderStatus status, HttpSession session) {
-        String sellerId = (String) session.getAttribute("userid");
-        if (sellerId == null) {
+    //this endpoint will be used only by the sellers in the current implementation of the project
+    @PutMapping("/status")//status update is an administration level manual-request, used by sellers and logistics handlers
+    public ResponseEntity<?> updateOrderStatus(@RequestParam("orderid") String orderId, @RequestParam("cropid") String cropId, @RequestParam("status") OrderStatus status, HttpSession session) {
+        String userId = (String) session.getAttribute("userid");
+        if (userId == null) {
             return ResponseEntity.status(401).body(Map.of("error", "Unauthorized"));
         }
 
-        boolean updateStatus = orderService.updateOrderStatus(orderId, sellerId, cropId, status);
+        boolean updateStatus = orderService.updateOrderStatus(orderId, userId, cropId, status);
         if(updateStatus)
             return ResponseEntity.ok(Map.of("status", "success", "message", "Order status updated to " + status));
         else
@@ -73,15 +73,24 @@ public class OrderController {
     }
 
     @PostMapping(value = "/cancel", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)// a single orderid includes multiple products
-    public ResponseEntity<?> cancelOrder(@RequestParam("orderid") String orderId, @RequestParam("cancelledBy") Role cancelledBy, @RequestParam("reason") String reason, HttpSession session){
+    public ResponseEntity<?> cancelOrder(@RequestParam("orderid") String orderId,
+                                         @RequestParam(name = "sellerid", required = false) String sellerId,
+                                         @RequestParam(name = "cropid",   required = false)  String cropId,
+                                         @RequestParam("cancelledby") Role cancelledBy, @RequestParam("reason") String reason, HttpSession session){
 
         String userId = (String) session.getAttribute("userid");
-        if(userId != null){
-            orderService.cancelOrder(orderId, cancelledBy, reason);
-            return ResponseEntity.ok(Map.of("status", "successful"));
-        }else{
-            return ResponseEntity.internalServerError().body(Map.of("status", "unsuccessful"));
+        System.out.println("userId at cancel controller: "+userId);
+        if(userId == null){
+            return ResponseEntity.badRequest().body(Map.of("error", "unauthorized"));
         }
+
+        System.out.println("cancelled by "+cancelledBy);
+        boolean cancellationstatus = orderService.cancelOrder(orderId, sellerId, cropId, cancelledBy, reason);
+
+        if(cancellationstatus)
+            return ResponseEntity.ok(Map.of("status", "successful"));
+        else
+            return ResponseEntity.internalServerError().body(Map.of("status", "unsuccessful"));
 
     }
 

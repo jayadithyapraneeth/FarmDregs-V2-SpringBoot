@@ -218,14 +218,21 @@
                 document.getElementById('welcome-message1').innerText = buyerdata.industryname;
                 document.getElementById('industry-info1').innerText = buyerdata.industrytype;
 
-                // --- Update Navigation User Display ---
                 document.getElementById('user-display-nav').innerText = buyerdata.industryname;
+            	
+            })
+
+            fetch('/api/orders/buyer').then(res => res.json()).then(orders => {
+                if (!Array.isArray(orders)) return;
+                //const total = orders.length;//this includes rejected, cancelled, and delivered orders
+                const active = orders.filter(o => o.status === 'accepted').length;
+                const pending = orders.filter(o => o.status === 'placed').length;
 
                 // --- Update Dashboard Metrics ---
-                document.getElementById('active-orders-count1').innerText = buyerdata.activeorders;
-                document.getElementById('pending-orders-count1').innerText = buyerdata.pendingorders;
-            	
-            })              
+                document.getElementById('active-orders-count1').innerText = active;
+                document.getElementById('pending-orders-count1').innerText = pending;
+            })
+
         });
     </script>
     

@@ -26,16 +26,23 @@ public class AuthController {
     @Autowired private PasswordEncoder passwordEncoder;
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@ModelAttribute LoginRequestDTO loginRequest, HttpSession session) {//to complete the project quickly, I have reduced the frontend JS and fetched the raw form fields
+    public ResponseEntity<?> login(@RequestBody LoginRequestDTO loginRequest, HttpSession session) {//to complete the project quickly, I have reduced the frontend JS and fetched the raw form fields
         LoginResponseDTO response = authService.authenticate(loginRequest, session);
 
-        if (response.isSuccess()) {
+        System.out.println("response object success: "+response.isSuccess());
+
+        System.out.println(loginRequest.toString());
+        System.out.println(loginRequest.getUserid() + loginRequest.getPassword() + loginRequest.getRole());
+
+        if (response != null && response.isSuccess()) {
             session.setAttribute("userid", response.getUserId());
             session.setAttribute("role", response.getRole());
-            session.setAttribute("currentusername", response.getUsername());//fullname
+            session.setAttribute("currentusername", response.getFullname());//fullname
             session.setAttribute("loginstatus", "alive");
+            System.out.println("login successful");
             return ResponseEntity.ok(Map.of("status", "success"));
         } else {
+            System.err.println("login failed");
             return ResponseEntity.status(401).body(Map.of("status", "failed"));
         }
     }
@@ -48,7 +55,7 @@ public class AuthController {
 
     @PostMapping("/forgot-userid")
     public ResponseEntity<?> forgotUserId(@RequestBody Map<String, String> payload, HttpSession session) {
-        String email = payload.get("emailid");
+        String email = payload.get("email");
         String password = payload.get("password");
         String role = payload.get("role");
 
@@ -78,11 +85,13 @@ public class AuthController {
             return ResponseEntity.ok(Map.of("status", "userid_notfound"));
         }
 
-        String otp = otpGenerationService.getOtp("forgotpassword" + System.currentTimeMillis());
-
-        session.setAttribute(email,otp);//emailId acts as unique identity for the user until the recovery process completes and also used to send the recovered userid
-        session.setAttribute("userid", userId);
-        emailService.sendEmail(email, "FarmDregs - PASSWORD Recovery OTP", "Your identity verification OTP is: " + otp);
+//        String otp = otpGenerationService.getOtp("forgotpassword" + System.currentTimeMillis());
+//
+//        session.setAttribute(email,otp);//emailId acts as unique identity for the user until the recovery process completes and also used to send the recovered userid
+//        session.setAttribute("userid", userId);
+//        System.out.println("mail address at authcontroller: "+email);
+//        System.out.println("trimmed mail address at authcontroller: "+ email.trim());
+//        emailService.sendEmail(email.trim(), "FarmDregs - PASSWORD Recovery OTP", "Your identity verification OTP is: " + otp);
         return ResponseEntity.ok(Map.of("status", "userid_found"));
     }
 
@@ -122,7 +131,7 @@ public class AuthController {
 
         session.setAttribute("role", role);
         session.setAttribute(email,otp);//emailId acts as unique identity for the user until the recovery process completes and also used to send the recovered userid
-        emailService.sendEmail(email, "FarmDregs - PASSWORD Reset OTP", "Your identity verification OTP is: " + otp);
+        emailService.sendEmail(email, "FarmDregs - PASSWORD Recovery OTP", "Your identity verification OTP is: " + otp);
 
         return ResponseEntity.ok(Map.of("status", "password_saved"));
     }

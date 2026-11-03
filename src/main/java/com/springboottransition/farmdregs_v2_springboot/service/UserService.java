@@ -45,6 +45,7 @@ public class UserService {
         String emailid = newDetailsDTO.getEmailId();
         BigDecimal phoneno = newDetailsDTO.getPhoneNo();
         String address = newDetailsDTO.getFarmerAddress();
+        byte[] profilepicture = newDetailsDTO.getProfilePicture();
 
         if(fullname != null)
             farmer.setFullName(fullname);
@@ -58,10 +59,13 @@ public class UserService {
         if(address != null)
             farmer.setFarmerAddress(address);
 
+        if(profilepicture != null && profilepicture.length > 0)
+            farmer.setProfilePicture(profilepicture);
+
 
 
         try {
-            farmerDetailsRepo.saveAndFlush(farmer);
+            farmerDetailsRepo.saveAndFlush(farmer);//the row will be updated automatically, not inserted
             return 1;
         } catch (DataIntegrityViolationException dive) {
             System.err.println("Database constraint or trigger validation failed: " + dive.getMessage());

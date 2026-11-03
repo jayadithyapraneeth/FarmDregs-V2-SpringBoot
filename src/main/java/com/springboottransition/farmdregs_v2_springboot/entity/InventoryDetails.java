@@ -22,6 +22,12 @@ public class InventoryDetails {
     @Column(name = "productimage", columnDefinition = "LONGBLOB")
     private byte[] productImage;
 
+    @Column(name="minpriceperunit", nullable = false)
+    private Integer minPricePerUnit;
+
+    @Column(name="maxpriceperunit", nullable = false)
+    private Integer maxPricePerUnit;
+
     public InventoryDetails() {}
 
     public String getCropId() {
@@ -57,5 +63,21 @@ public class InventoryDetails {
     }
     public void setProductImage(byte[] productImage) {
         this.productImage = productImage;
+    }
+
+    public Integer getMinPricePerUnit() {
+        return minPricePerUnit;
+    }
+
+    public void setMinPricePerUnit(Integer minPricePerUnit) {
+        this.minPricePerUnit = minPricePerUnit;
+    }
+
+    public Integer getMaxPricePerUnit() {
+        return maxPricePerUnit;
+    }
+
+    public void setMaxPricePerUnit(Integer maxPricePerUnit) {
+        this.maxPricePerUnit = maxPricePerUnit;
     }
 }

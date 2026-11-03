@@ -14,6 +14,6 @@ public interface InventoryDetailsRepository extends JpaRepository<InventoryDetai
 
     //there is no need to create an insert statement, because, the DB triggers always add or update the inventory details when ever the farmer adds or removes a product
 
-    @Query(value = "SELECT i.productImage FROM InventoryDetails i WHERE i.cropId = :cropId", nativeQuery = true)
+    @Query(value = "SELECT i.productimage FROM inventorydetails i WHERE i.cropid = :cropId", nativeQuery = true)
     Optional<byte[]> findProductImageByCropId(@Param("cropId") String cropId);
 }

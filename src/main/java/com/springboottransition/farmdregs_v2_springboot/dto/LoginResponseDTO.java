@@ -4,14 +4,14 @@ public class LoginResponseDTO {
     private boolean success;
     private String message;
     private String userId;
-    private String username;
+    private String fullname;
     private String role;
 
-    public LoginResponseDTO(boolean success, String message, String userId, String username, String role) {
+    public LoginResponseDTO(boolean success, String message, String userId, String fullname, String role) {
         this.success = success;
         this.message = message;
         this.userId = userId;
-        this.username = username;
+        this.fullname = fullname;
         this.role = role;
     }
 
@@ -21,7 +21,7 @@ public class LoginResponseDTO {
 
     public String getUserId() { return userId; }
 
-    public String getUsername() { return username; }
+    public String getFullname() { return fullname; }
 
     public String getRole() { return role; }
 }

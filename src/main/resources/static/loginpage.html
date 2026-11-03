@@ -178,7 +178,7 @@ form{ margin-top:6px; }
       <label for="userid">User ID</label>
       <div class="input-wrap">
         <span class="icon" aria-hidden="true">👤</span>
-        <input type="text" id="userid" name="username" placeholder="Enter your User ID" required autocomplete="username" spellcheck="false">
+        <input type="text" id="userid" name="userid" placeholder="Enter your User ID" required autocomplete="userid" spellcheck="false">
       </div>
     </div>
 
@@ -270,15 +270,16 @@ form{ margin-top:6px; }
          return;
        }
 
+       alert("useid="+ userid+"password="+ password+ "role="+ roleChecked.value);
+
        const loginresponse = await fetch("/api/auth/login", {method: "POST", headers: { 'Content-Type': 'application/json' },
          body: JSON.stringify({ userid: userid, password: password, role: roleChecked.value })});
 
-       const loginresponsedata = await loginresponse.json();
-
        if (loginresponse.ok) {
+         const loginresponsedata = await loginresponse.json();
          alert(" Authentication successful! ");
 
-         if (roleChecked.value === "farmer") {
+         if (roleChecked.value === "seller") {
            window.location.href = "SellersHomePage.html";
          } else if (roleChecked.value === "buyer") {
            window.location.href = "BuyersHomePage.html";
@@ -287,7 +288,10 @@ form{ margin-top:6px; }
            window.location.href = "index.html";
          }
        }else {
+         alert(" Authentication failed ");
+         const loginresponsedata = await loginresponse.json();
          showErr(loginresponsedata.message || "Invalid credentials provided.");
+         console.log(loginresponsedata)
          window.location.href = "index.html";
        }
      }

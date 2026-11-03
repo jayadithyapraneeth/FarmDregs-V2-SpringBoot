@@ -2,9 +2,7 @@ package com.springboottransition.farmdregs_v2_springboot.controller;
 
 import com.springboottransition.farmdregs_v2_springboot.dto.BuyerProfileUpdateDTO;
 import com.springboottransition.farmdregs_v2_springboot.dto.FarmerProfileUpdateDTO;
-import com.springboottransition.farmdregs_v2_springboot.entity.OrderStatus;
 import com.springboottransition.farmdregs_v2_springboot.repository.BuyerDetailsRepository;
-import com.springboottransition.farmdregs_v2_springboot.repository.OrderHistoryRepository;
 import com.springboottransition.farmdregs_v2_springboot.repository.FarmerDetailsRepository;
 import jakarta.servlet.http.HttpSession;
 
@@ -16,7 +14,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -28,7 +25,6 @@ public class UserInfoController {
 
     @Autowired private UserService userService;
     @Autowired private BuyerDetailsRepository buyerDetailsRepository;
-    @Autowired private OrderHistoryRepository orderHistoryRepository;
     @Autowired private FarmerDetailsRepository farmerDetailsRepo;
 
     @GetMapping("/current") //current user info stored in the session attributes
@@ -45,23 +41,26 @@ public class UserInfoController {
         }
 
         Map<String, String> userInfo = new HashMap<>();
-        userInfo.put("userId", userId);
+        userInfo.put("userid", userId);
         userInfo.put("role", role);
         userInfo.put("currentusername", username);
         userInfo.put("loginstatus", loginStatus);
 
         if ("buyer".equalsIgnoreCase(role)) {
             buyerDetailsRepository.findById(userId).ifPresent(b -> {
+                //the activeorders/pendingorders data will be fetched by BuyersHomepage.html dynamically
                 userInfo.put("industryname", b.getIndustryName());
                 userInfo.put("industrytype", b.getIndustryType());
                 userInfo.put("contactpersonname", b.getContactPersonName());
-                userInfo.put("phoneno", String.valueOf(b.getContactNo()));
+                userInfo.put("phone", String.valueOf(b.getContactNo()));
+                userInfo.put("address", b.getIndustryAddress());
+                userInfo.put("email", b.getEmailId());
             });
         } else if ("seller".equalsIgnoreCase(role)) {
             farmerDetailsRepo.findById(userId).ifPresent(f -> {
                 userInfo.put("fullname", f.getFullName());
                 userInfo.put("location", f.getFarmerAddress());
-                userInfo.put("phoneno", String.valueOf(f.getPhoneNo()));
+                userInfo.put("phone", String.valueOf(f.getPhoneNo()));
                 userInfo.put("email", f.getEmailId());
                 userInfo.put("dateregistered", f.getDateRegistered().toString());//account opening date
             });
@@ -70,9 +69,9 @@ public class UserInfoController {
         return ResponseEntity.ok(userInfo);
     }
 
-    @GetMapping("/profile-picture/{farmerId}")
-    public ResponseEntity<byte[]> getProfilePicture(@PathVariable String farmerId) {
-        byte[] imageBytes = userService.getFarmerProfilePicture(farmerId);
+    @GetMapping("/profile-picture/{userid}")
+    public ResponseEntity<byte[]> getProfilePicture(@PathVariable String userid) {
+        byte[] imageBytes = userService.getFarmerProfilePicture(userid);
         if (imageBytes == null || imageBytes.length == 0) {
             return ResponseEntity.notFound().build();
         }
@@ -84,7 +83,7 @@ public class UserInfoController {
 
 
     @PutMapping("/buyer-profileupdate")
-    public ResponseEntity<?> updateBuyerProfile(@ModelAttribute BuyerProfileUpdateDTO newDetailsDTO, HttpSession session){
+    public ResponseEntity<?> updateBuyerProfile(@RequestBody BuyerProfileUpdateDTO newDetailsDTO, HttpSession session){
         String buyerId = (String) session.getAttribute("userid");
         if(buyerId != null && newDetailsDTO != null){
             try {
@@ -107,8 +106,8 @@ public class UserInfoController {
 
     }
 
-    @PutMapping("/farmer-profileupdate")
-    public ResponseEntity<?> updateFarmerProfile(@ModelAttribute FarmerProfileUpdateDTO newDetailsDTO, @RequestParam MultipartFile file, HttpSession session){
+    @PutMapping(value="/farmer-profileupdate/", consumes = "multipart/form-data")
+    public ResponseEntity<?> updateFarmerProfile(@ModelAttribute FarmerProfileUpdateDTO newDetailsDTO, HttpSession session){
         String farmerId = (String) session.getAttribute("userid");
 
         if (farmerId == null) {
@@ -121,17 +120,20 @@ public class UserInfoController {
         try {
 
             int updateStatus = userService.updateFarmerProfile(newDetailsDTO,farmerId);//upon successful update operation, 1 will be returned
-            userService.updateProfilePicture(farmerId, file);
+
+            //if(file != null)
+              //  userService.updateProfilePicture(farmerId, file);
 
             if(updateStatus == 1){
                 return ResponseEntity.ok(Map.of("status", "successful"));//request processed successfully
             }else{
-                System.out.println("Profile update unsuccessful");
-                return ResponseEntity.internalServerError().body(Map.of("status", "unsuccessful"));//server side error
+                System.err.println("Profile update unsuccessful");
+                return ResponseEntity.ok(Map.of("status", "failure"));//server side error
             }
 
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Upload failed: " + e.getMessage()));
+            System.err.println("Error updating the profile: "+e.getMessage());
+            return ResponseEntity.badRequest().body(Map.of("error", "Update failed: " + e.getMessage()));
         }
     }
 

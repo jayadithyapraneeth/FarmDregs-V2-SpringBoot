@@ -237,7 +237,7 @@
                             email: email,
                             password: password,
                             role: role
-                        }),
+                        })
                     })
                     .then(response => response.json())
                     .then(data => {
@@ -279,7 +279,7 @@
                 document.getElementById('email').value = '';
                 document.getElementById('password').value = '';
 
-                window.location.href = `OTPVerificationPage.html?email=${email}&role=${role}&purpose="tosenduserid"`;
+                window.location.href = `OTPVerificationPage.html?email=${email}&role=${role}&purpose=tosenduserid`;
             } else if(response.status === 'userid_notfound') {
                 errorMessage.style.display = 'block';
                 successMessage.style.display = 'none';

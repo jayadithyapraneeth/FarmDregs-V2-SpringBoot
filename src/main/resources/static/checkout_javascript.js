@@ -157,7 +157,7 @@ async function loadBuyerDeliveryAddress() {
     const res = await fetch(`${APP_CTX}/api/user/current`, { method: 'GET' });
     if (!res.ok) return;
     const user = await res.json();
-    if (user && user.userId) {
+    if (user && user.userid) {
       const nameEl = document.getElementById('contact-name');
       if (nameEl && !nameEl.value) {
         nameEl.value = user.contactpersonname || '';
@@ -217,7 +217,7 @@ async function placeOrder() {
   }
 
   const payload = checkoutCart.map(it => ({
-    cropId: String(it.cropId || it.productId || it.product || ''),
+    cropId: String(it.cropId || ''),
     sellerId: String(it.sellerId || ''),
     quantity: Number(it.quantity || 0),
     unitPrice: Number(it.unitPrice || 0)
@@ -233,7 +233,7 @@ async function placeOrder() {
   if (btn) { btn.disabled = true; btn.textContent = 'Processing…'; }
 
   try {
-    const url = `${APP_CTX}/api/orders/place?deliveryAddress=${encodeURIComponent(composed.address)}`;
+    const url = `/api/orders/place?deliveryAddress=${encodeURIComponent(composed.address)}`;
     console.log(payload);
     console.log(JSON.stringify(payload));
     const res = await fetch(url, {

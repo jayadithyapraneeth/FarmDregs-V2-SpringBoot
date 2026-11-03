@@ -137,7 +137,7 @@
     </div>
     <h1>Seller Profile</h1>
     <h2>
-      <span type="text" id="username" name="username"></span>
+      <span type="text" id="userid" name="userid"></span>
     </h2>
   </div>
 
@@ -162,7 +162,7 @@
       </li>
       <li class="info-item">
         <span class="info-label">Date Account Opened</span>
-        <span class="info-value"><span type="date" id="dateaccountopened" name="dateregistered" value="0000-00-00" disabled></span>
+        <span class="info-value"><span type="date" id="dateaccountopened" name="dateregistered" value="0000-00-00" disabled></span></span>
       </li>
     </ul>
 
@@ -188,13 +188,13 @@ document.addEventListener("DOMContentLoaded", function () {
             if (data.length === 0) {
               console.log("user data not found. Please try refreshing the page!");
             } else {
-              document.getElementById('username').textContent = data.username;//username is immutable, so that we only display it, but won't let the user modify it
+              document.getElementById('userid').textContent = data.userid;//userid is immutable, so that we only display it, but won't let the user modify it
               document.getElementById('fullname').value = data.fullname;
               document.getElementById('farmeraddress').value = data.location;
               document.getElementById('phoneno').value = data.phone;
               document.getElementById('emailid').value = data.email;
               document.getElementById('dateaccountopened').innerText = data.dateregistered;//account registration date is immutable, so that we can only display it
-              document.getElementById('profile-img').src = `/api/user/profile-picture/${data.username}`;
+              document.getElementById('profile-img').src = `/api/user/profile-picture/${data.userid}`;
             }
 
           })
@@ -218,11 +218,6 @@ document.addEventListener("DOMContentLoaded", function () {
           })
 });
 
-</script>
-
-
-<script>
-
   const editBtn = document.getElementById('edit-btn');
   const applyBtn = document.getElementById('apply-btn');
   const inputs = document.querySelectorAll('input[type="text"], input[type="email"], input[type="tel"]');
@@ -241,7 +236,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 	const formdata = document.getElementById('farmerdetails'); 
     
-	const form = new FormData();
+	const form = new FormData(formdata);
 	formdata.addEventListener('change', event => {
 		if(event.target.name === "profilepicture"){
 			const input = document.querySelector('input[type="file"]');
@@ -264,8 +259,8 @@ document.addEventListener("DOMContentLoaded", function () {
     	    	        applyBtn.disabled = true;
     
     	     try{
-               const farmerId = document.getElementById("username");//it is farmer's userid or farmerId
-    	        const response = await fetch("/api/user/farmer-profileupdate/${farmerId}", {
+               //const farmerId = document.getElementById("userid");//it is farmer's userid or farmerId
+    	        const response = await fetch("/api/user/farmer-profileupdate", {
     	        	method: 'PUT',
     	        	headers:{'Content-Type': 'multipart/form-data'},
     	        	body: form
@@ -273,15 +268,14 @@ document.addEventListener("DOMContentLoaded", function () {
     	        if(response.ok){
     	        	const status = await response.json();
     	        	if(status.status === "success"){
-    	        		
     	        		alert("Profile updated successfully");
     	        	}else if(status.status === "failure"){
-	                	alert()("Profile update failed. Please try again.");
-	                	
+	                	alert("Profile update failed. Please try again.");
 	                	location.reload();
 	                }
     	        }else{
     	        	console.error("Error updating profile:", response.status);
+                  alert("Profile updated successfully");
     	        }
     	        
     	      
@@ -300,6 +294,8 @@ document.addEventListener("DOMContentLoaded", function () {
       reader.readAsDataURL(event.target.files[0]);
     }
   });
+
+
 </script>
 
 </body>

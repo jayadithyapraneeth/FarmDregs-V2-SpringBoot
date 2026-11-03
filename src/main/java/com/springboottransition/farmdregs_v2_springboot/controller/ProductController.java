@@ -2,12 +2,10 @@ package com.springboottransition.farmdregs_v2_springboot.controller;
 
 import com.springboottransition.farmdregs_v2_springboot.dto.EditItemDTO;
 import com.springboottransition.farmdregs_v2_springboot.dto.NewProductDTO;
-import com.springboottransition.farmdregs_v2_springboot.entity.FarmerCropJunction;
 import com.springboottransition.farmdregs_v2_springboot.entity.InventoryDetails;
 import com.springboottransition.farmdregs_v2_springboot.repository.ExistingProductDTOProjection;
 import com.springboottransition.farmdregs_v2_springboot.repository.FarmerCropJunctionRepository;
 import com.springboottransition.farmdregs_v2_springboot.repository.FarmerProductDetailProjection;
-import com.springboottransition.farmdregs_v2_springboot.repository.PriceRangeProjection;
 import com.springboottransition.farmdregs_v2_springboot.service.ProductService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,10 +30,10 @@ public class ProductController {
         return ResponseEntity.ok(productService.getAllInventoryProducts());
     }
 
-    @GetMapping("/price-range/{cropId}")
-    public ResponseEntity<PriceRangeProjection> getPriceRange(@PathVariable String cropId) {
-        return ResponseEntity.ok(productService.getPriceRange(cropId));
-    }
+//    @GetMapping("/price-range/{cropId}")
+//    public ResponseEntity<PriceRangeProjection> getPriceRange(@PathVariable String cropId) {
+//        return ResponseEntity.ok(productService.getPriceRange(cropId));
+//    }
 
     @GetMapping("/farmers/{cropId}")//all farmers supplying a specific cropId
     public ResponseEntity<List<FarmerProductDetailProjection>> getSupplyingFarmers(@PathVariable String cropId) {
@@ -76,14 +74,15 @@ public class ProductController {
     }
 
 
-    @PostMapping(value = "/save-with-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)//adding new product by seller(farmer), should only place the url inside the double quotes within value="" statement
+    @PostMapping(value = "/save-with-image", consumes = "multipart/form-data")//adding new product by seller(farmer), should only place the url inside the double quotes within value="" statement
     public ResponseEntity<?> saveNewProduct(@ModelAttribute NewProductDTO cropJunction, HttpSession session) {//as FarmerCropJunction entity has "productimage" column, we can bypass manual parameter distribution
         String userId = (String) session.getAttribute("userid");
         if (userId == null) {
             return ResponseEntity.status(401).body(Map.of("error", "Unauthorized access"));
         }
 
-        cropJunction.setFarmerId(userId);//the FarmerCropJunction entity contains all the parameters, but FarmerId needs to be fed manually as it is an Embedded ID
+        System.out.println("New product");
+        cropJunction.setFarmerid(userId);//the FarmerCropJunction entity contains all the parameters, but FarmerId needs to be fed manually as it is an Embedded ID
         boolean status = productService.addOrUpdateFarmerCrop(cropJunction);
         if(status){
             return ResponseEntity.ok(Map.of("status", "success", "message", "Product saved successfully"));
@@ -93,21 +92,24 @@ public class ProductController {
 
     }
 
-    @PutMapping("/edit/{cropId}")
-    public ResponseEntity<?> editProduct(@PathVariable String cropId, @RequestBody EditItemDTO modificationdetails, HttpSession session){
+    @PutMapping("/edit-product")
+    public ResponseEntity<?> editProduct(@RequestBody EditItemDTO modificationdetails, HttpSession session){
         String userId = (String) session.getAttribute("userid");
         if (userId == null) {
             return ResponseEntity.status(401).body(Map.of("error", "Unauthorized access"));
         }
 
         modificationdetails.setFarmerId(userId);
+
+        System.out.println(modificationdetails.getCropid()+ modificationdetails.getFarmerId()+ modificationdetails.getNoofunitsavailable()+ modificationdetails.getPriceperunit());
+
         boolean editStatus = productService.addOrUpdateFarmerCrop(modificationdetails);//cropid is embedded inside the DTO
 
         return ResponseEntity.ok(Map.of("status", editStatus, "message", editStatus ? "Product listing edited successfully" : "Product listing not edited successfully"));
 
     }
 
-    @DeleteMapping("/delete/{cropId}")
+    @DeleteMapping("/delete/{cropId}")//farmer deleting a listing from their profile
     public ResponseEntity<?> deleteProduct(@PathVariable String cropId, HttpSession session) {
         String userId = (String) session.getAttribute("userid");
         if (userId == null) {
@@ -115,7 +117,9 @@ public class ProductController {
         }
         boolean status = productService.deleteFarmerCrop(cropId, userId);
 
-        return ResponseEntity.ok(Map.of("status", status, "message", status ? "Product deleted successfully" : "Product deletion failed"));
+        System.out.println("product deletion status: "+ status);
+
+        return ResponseEntity.ok(Map.of("status", status, "message", status?"Product deleted successfully":"Product deletion failed"));
     }
 
     @GetMapping("/regions")

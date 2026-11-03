@@ -606,6 +606,7 @@
             <th>Product</th>
             <th>Quantity</th>
             <th>Price</th>
+            <th>Total Payable</th>
             <th>Status</th>
             <th>Payment Status</th>
             <th>Actions</th>
@@ -670,348 +671,332 @@
   </div>
 
   <script>
-    let allOrders = [];
+      /* ======================= state ======================= */
+      let allOrders = [];
+      let filteredOrders = [];
+      let currentCancelOrder = null;
 
-    let currentCancelOrder = null;
-
-
-    // Initialize
-    document.addEventListener('DOMContentLoaded', function () {
-      fetch('/api/orders/buyer', { method: 'GET' })
-        .then(response => response.json())
-        .then(data => {
-          allOrders = Array.isArray(data) ? data : [];
-          renderOrders(allOrders);
-          updateStats(allOrders);
-          setupEventListeners();
-        })
-        .catch(err => {
-          console.error('Failed to load orders', err);
-          allOrders = [];
-          renderOrders(allOrders);
-          updateStats(allOrders);
-          setupEventListeners();
-        });
+      /* ======================= bootstrap ======================= */
+      document.addEventListener('DOMContentLoaded', async () => {
+      await loadOrders();
+      setupEventListeners();
     });
 
-    function setupEventListeners() {
+      async function loadOrders() {
+      try {
+      const res = await fetch('/api/orders/buyer', {
+      method: 'GET',
+      credentials: 'same-origin',
+      headers: { 'Accept': 'application/json' }
+    });
+      if (res.status === 401) {
+      window.location.href = 'loginpage.html?error=Session%20expired';
+      return;
+    }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      allOrders = Array.isArray(data) ? data : [];
+      filteredOrders = [...allOrders];
+      renderOrders(filteredOrders);
+      updateStats(filteredOrders);
+    } catch (err) {
+      console.error('Failed to load orders:', err);
+      allOrders = [];
+      filteredOrders = [];
+      renderOrders(filteredOrders);
+      updateStats(filteredOrders);
+    }
+    }
+
+      function setupEventListeners() {
       document.getElementById('applyFilters').addEventListener('click', applyFilters);
       document.getElementById('resetFilters').addEventListener('click', resetFilters);
       document.getElementById('closeDetailsModal').addEventListener('click', closeDetailsModal);
       document.getElementById('closeCancelModal').addEventListener('click', closeCancelModal);
       document.getElementById('modalCancelBtn').addEventListener('click', closeCancelModal);
       document.getElementById('modalConfirmBtn').addEventListener('click', confirmCancelOrder);
-      
-      // Enable/disable confirm based on reason
+
       const reasonInput = document.getElementById('cancelReason');
       if (reasonInput) {
-        reasonInput.addEventListener('input', () => {
-          const btn = document.getElementById('modalConfirmBtn');
-          btn.disabled = !reasonInput.value.trim();
-        });
-      }
-      
-      // Close modals when clicking backdrop
-      document.getElementById('detailsModal').addEventListener('click', (e) => {
-        if(e.target.id === 'detailsModal') closeDetailsModal();
-      });
-      document.getElementById('cancelModal').addEventListener('click', (e) => {
-        if(e.target.id === 'cancelModal') closeCancelModal();
-      });
-
-      // Delegated handler to ensure buttons always work after re-renders
-      document.addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-cancel-id]');
-        if (btn) {
-          e.preventDefault();
-          const id = btn.getAttribute('data-cancel-id');
-          openCancelModal(id);
-        }
-      });
+      reasonInput.addEventListener('input', () => {
+      document.getElementById('modalConfirmBtn').disabled = !reasonInput.value.trim();
+    });
     }
 
-    function renderOrders(orders) {
-      const tbody = document.getElementById('orders');
-      const noOrders = document.getElementById('noOrders');
-      
+      document.getElementById('detailsModal').addEventListener('click', (e) => {
+      if (e.target.id === 'detailsModal') closeDetailsModal();
+    });
+      document.getElementById('cancelModal').addEventListener('click', (e) => {
+      if (e.target.id === 'cancelModal') closeCancelModal();
+    });
+
+      // Single delegated handler — survives every re-render of the table.
+        document.addEventListener('click', (e) => {
+          const cancelBtn = e.target.closest('[data-cancel-order-id]');
+          if (cancelBtn && !cancelBtn.disabled) {
+            e.preventDefault();
+            openCancelModal(
+                    cancelBtn.getAttribute('data-cancel-order-id'),
+                    cancelBtn.getAttribute('data-cancel-seller-id'),
+                    cancelBtn.getAttribute('data-cancel-crop-id')
+            );
+            return;
+          }
+          const detailsBtn = e.target.closest('[data-details-id]');
+          if (detailsBtn && !detailsBtn.disabled) {
+            e.preventDefault();
+            viewOrderDetails(detailsBtn.getAttribute('data-details-id'));
+          }
+        });
+    }
+
+      /* ======================= table render ======================= */
+      function renderOrders(orders) {
+        const tbody = document.getElementById('orders');
+        const noOrders = document.getElementById('noOrders');
+        const table = document.querySelector('.orders-table');
+
       tbody.innerHTML = '';
 
-      if(!orders || orders.length === 0) {
-        noOrders.style.display = 'block';
-        document.querySelector('.orders-table').style.display = 'none';
-        return;
-      }
+      if (!orders || orders.length === 0) {
+      noOrders.style.display = 'block';
+      if (table) table.style.display = 'none';
+      return;
+    }
 
       noOrders.style.display = 'none';
-      document.querySelector('.orders-table').style.display = 'table';
+      if (table) table.style.display = 'table';
 
       orders.forEach(order => {
-        const row = document.createElement('tr');
-        const canCancel = ['placed', 'accepted'].includes(String(order.status||'').toLowerCase());//only pending orders will be rendered to be available to cancel
+      const payStatus = String(order?.paymentStatus ?? '').toLowerCase();
+      const orderId  = order?.id?.orderId  ?? '';
+      const sellerId = order?.id?.sellerId ?? '';
+      const cropId   = order?.id?.cropId   ?? '';
+      const status   = String(order?.status ?? '').toLowerCase();
+      const canCancel = ['placed', 'accepted'].includes(status);
 
-        row.innerHTML = `
-          <td data-label="Order ID">#${order.id.orderId}</td>
-          <td data-label="Date">${formatDate(order.date)}</td>
-          <td data-label="Product"><strong>${order.product}</strong></td>
-          <td data-label="Quantity">${order.quantity}</td>
-          <td data-label="Price"><strong>₹${Number(order.orderworth||0).toLocaleString()}</strong></td>
-          <td data-label="Total Payable"><strong>₹${Number(order.totalpayable||0).toLocaleString()}</strong></td>
-          <td data-label="Status"><span class="status-badge status-${String(order.status||'').toLowerCase()}">${order.status}</span></td>
-          <td data-label="Payment Status"><span class="status-badge status-${String(order.paymentstatus||'').toLowerCase()}">${order.paymentstatus}</span></td>
-          <td data-label="Actions">
-            <div class="order-actions">
-              <button class="btn btn-details" data-details-id="${order.id.orderId}">View Details</button>
-              <button class="btn btn-cancel" data-cancel-id="${order.id.orderId}" ${canCancel ? '' : 'disabled'}>Cancel Order</button>
-            </div>
-          </td>
-        `;
-        tbody.appendChild(row);
-      });
-
-      // Bind actions after rows are added
-      tbody.querySelectorAll('[data-details-id]').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          const id = btn.getAttribute('data-details-id');
-          viewOrderDetails(id);
-        });
-      });
-      tbody.querySelectorAll('[data-cancel-id]').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          const id = btn.getAttribute('data-cancel-id');
-          openCancelModal(id);
-        });
-      });
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td data-label="Order ID">#${escapeHtml(orderId)}</td>
+        <td data-label="Date">${formatDate(order.date)}</td>
+        <td data-label="Product"><strong>${escapeHtml(cropId)}</strong></td>
+        <td data-label="Quantity">${escapeHtml(String(order.noOfUnits ?? ''))}</td>
+        <td data-label="Price"><strong>₹${Number(order.orderWorth || 0).toLocaleString()}</strong></td>
+        <td data-label="Total Payable"><strong>₹${Number(order.totalPayable || 0).toLocaleString()}</strong></td>
+        <td data-label="Status"><span class="status-badge status-${escapeHtml(status)}">${escapeHtml(order.status)}</span></td>
+        <td data-label="Payment Status"><span class="status-badge status-${escapeHtml(payStatus)}">${escapeHtml(order.paymentStatus)}</span></td>
+        <td data-label="Actions">
+          <div class="order-actions">
+            <button type="button" class="btn btn-details" data-details-id="${escapeHtml(orderId)}">View Details</button>
+            <button type="button" class="btn btn-cancel"
+                data-cancel-order-id="${escapeHtml(orderId)}"
+                data-cancel-seller-id="${escapeHtml(sellerId)}"
+                data-cancel-crop-id="${escapeHtml(cropId)}"
+                ${canCancel ? '' : 'disabled'}>Cancel This Item</button>\`;
+          </div>
+        </td>`;
+      tbody.appendChild(row);
+    });
     }
 
-    function viewOrderDetails(orderId) {
-      const order = allOrders.find(o => String(o.id) === String(orderId));
-      if(!order) return;
+      /* ======================= view details ======================= */
+      function viewOrderDetails(orderId) {
+      const order = allOrders.find(o => String(o.id.orderId) === String(orderId));
+      if (!order) {
+      console.warn('viewOrderDetails: no order matches', orderId);
+      return;
+    }
 
-      const timeline = Array.isArray(order.tracking) ? order.tracking : [];
-      const trackingHtml = timeline.map(step => `
-        <div class="tracking-step ${step.completed ? '' : 'inactive'}">
-          <strong>${step.status}</strong>
-          ${step.date ? `<div class="tracking-date">${step.date}</div>` : '<div class="tracking-date">Pending</div>'}
-        </div>
-      `).join('');
+      const trackingHtml = ''; // order has no tracking array from the backend; keep placeholder
 
       const detailsHtml = `
-        <div class="detail-section">
-          <div class="detail-section-title">Order Information</div>
-          <div class="detail-row">
-            <span class="detail-label">Order ID</span>
-            <span class="detail-value">#${order.id}</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Order Date</span>
-            <span class="detail-value">${formatDate(order.date)}</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Status</span>
-            <span class="detail-value"><span class="status-badge status-${String(order.status||'').toLowerCase()}">${order.status}</span></span>
-          </div>
-          <div class="detail-row">
-          <span class="detail-label">Payment Status</span>
-          <span class="detail-value"><span class="status-badge status-${String(order.paymentstatus||'').toLowerCase()}">${order.paymentstatus}</span></span>
-        </div>
-          <div class="detail-row">
-            <span class="detail-label">Tracking Number</span>
-            <span class="detail-value">${order.trackingNumber || 'N/A'}</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Est. Delivery</span>
-            <span class="detail-value">${order.estimatedDelivery ? formatDate(order.estimatedDelivery) : 'N/A'}</span>
-          </div>
-        </div>
+      <div class="detail-section">
+        <div class="detail-section-title">Order Information</div>
+        <div class="detail-row"><span class="detail-label">Order ID</span>
+          <span class="detail-value">#${escapeHtml(order.id.orderId)}</span></div>
+        <div class="detail-row"><span class="detail-label">Order Date</span>
+          <span class="detail-value">${formatDate(order.date)}</span></div>
+        <div class="detail-row"><span class="detail-label">Status</span>
+          <span class="detail-value"><span class="status-badge status-${escapeHtml(String(order.status||'').toLowerCase())}">${escapeHtml(order.status)}</span></span></div>
+        <div class="detail-row"><span class="detail-label">Payment Status</span>
+          <span class="detail-value"><span class="status-badge status-${escapeHtml(String(order.paymentStatus||'').toLowerCase())}">${escapeHtml(order.paymentStatus)}</span></span></div>
+      </div>
 
-        <div class="detail-section">
-          <div class="detail-section-title">Product Details</div>
-          <div class="detail-row">
-            <span class="detail-label">Product</span>
-            <span class="detail-value"><strong>${order.product}</strong></span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Quantity</span>
-            <span class="detail-value">${order.quantity}</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Price</span>
-            <span class="detail-value"><strong>₹${Number(order.price||0).toLocaleString()}</strong></span>
-          </div>
-        </div>
+      <div class="detail-section">
+        <div class="detail-section-title">Product Details</div>
+        <div class="detail-row"><span class="detail-label">Product</span>
+          <span class="detail-value"><strong>${escapeHtml(order.id.cropId)}</strong></span></div>
+        <div class="detail-row"><span class="detail-label">Seller</span>
+          <span class="detail-value">${escapeHtml(order.id.sellerId || 'N/A')}</span></div>
+        <div class="detail-row"><span class="detail-label">Quantity</span>
+          <span class="detail-value">${escapeHtml(String(order.noOfUnits ?? ''))}</span></div>
+        <div class="detail-row"><span class="detail-label">Unit Price</span>
+          <span class="detail-value">₹${Number(order.unitPrice || 0).toLocaleString()}</span></div>
+        <div class="detail-row"><span class="detail-label">Order Worth</span>
+          <span class="detail-value"><strong>₹${Number(order.orderWorth || 0).toLocaleString()}</strong></span></div>
+        <div class="detail-row"><span class="detail-label">Total Payable</span>
+          <span class="detail-value"><strong>₹${Number(order.totalPayable || 0).toLocaleString()}</strong></span></div>
+      </div>
 
-        <div class="detail-section">
-          <div class="detail-section-title">Farmer Details</div>
-          <div class="detail-row">
-            <span class="detail-label">Farmer Name</span>
-            <span class="detail-value">${order.farmer || 'N/A'}</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Location</span>
-            <span class="detail-value">${order.farmerLocation || 'N/A'}</span>
-          </div>
-        </div>
-
-        <div class="detail-section">
-          <div class="detail-section-title">Delivery Details</div>
-          <div class="detail-row">
-            <span class="detail-label">Delivery Address</span>
-            <span class="detail-value">${order.deliveryAddress || 'N/A'}</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">Payment Method</span>
-            <span class="detail-value">${order.paymentMethod || 'N/A'}</span>
-          </div>
-        </div>
-
-        <div class="detail-section">
-          <div class="detail-section-title">Order Tracking</div>
-          <div class="tracking-timeline">
-            ${trackingHtml || '<div class="tracking-step inactive"><strong>No tracking updates</strong></div>'}
-          </div>
-        </div>
-      `;
+      <div class="detail-section">
+        <div class="detail-section-title">Delivery Details</div>
+        <div class="detail-row"><span class="detail-label">From</span>
+          <span class="detail-value">${escapeHtml(order.fromAddress || 'N/A')}</span></div>
+        <div class="detail-row"><span class="detail-label">Delivery Address</span>
+          <span class="detail-value">${escapeHtml(order.toAddress || 'N/A')}</span></div>
+        ${order.reason ? `
+        <div class="detail-row"><span class="detail-label">Reason</span>
+          <span class="detail-value">${escapeHtml(order.reason)}</span></div>` : ''}
+        ${order.cancelledby ? `
+        <div class="detail-row"><span class="detail-label">Cancelled By</span>
+          <span class="detail-value">${escapeHtml(order.cancelledby)}</span></div>` : ''}
+      </div>`;
 
       document.getElementById('detailsModalBody').innerHTML = detailsHtml;
-      const modal = document.getElementById('detailsModal');
-      if(modal) modal.classList.add('active');
+      document.getElementById('detailsModal').classList.add('active');
     }
 
-    function closeDetailsModal() {
-      const modal = document.getElementById('detailsModal');
-      if(modal) modal.classList.remove('active');
-      const body = document.getElementById('detailsModalBody');
-      if(body) body.innerHTML = '';
+      function closeDetailsModal() {
+      document.getElementById('detailsModal').classList.remove('active');
+      document.getElementById('detailsModalBody').innerHTML = '';
     }
 
-    function applyFilters() {
-      const statusVal = String(document.getElementById('filterStatus').value || '').toLowerCase();
+      /* ======================= filters ======================= */
+      function applyFilters() {
+      const statusVal  = String(document.getElementById('filterStatus').value || '').toLowerCase();
       const productVal = String(document.getElementById('filterProduct').value || '').toLowerCase().trim();
-      const dateFrom = document.getElementById('filterDateFrom').value;
-      const dateTo = document.getElementById('filterDateTo').value;
+      const dateFrom   = document.getElementById('filterDateFrom').value;
+      const dateTo     = document.getElementById('filterDateTo').value;
 
       filteredOrders = allOrders.filter(order => {
-        const statusOk = !statusVal || String(order.status||'').toLowerCase() === statusVal;
-        const productOk = !productVal || String(order.product||'').toLowerCase().includes(productVal);
-        let fromOk = true, toOk = true;
-        if(dateFrom) {
-          const od = new Date(order.date);
-          const fd = new Date(dateFrom);
-          fromOk = od.toString() !== 'Invalid Date' && od >= fd;
-        }
-        if(dateTo) {
-          const od = new Date(order.date);
-          const td = new Date(dateTo);
-          toOk = od.toString() !== 'Invalid Date' && od <= td;
-        }
-        return statusOk && productOk && fromOk && toOk;
-      });
+      const statusOk  = !statusVal  || String(order.status || '').toLowerCase() === statusVal;
+      const productOk = !productVal || String(order?.id?.cropId || '').toLowerCase().includes(productVal);
+      let fromOk = true, toOk = true;
+      if (dateFrom) {
+      const od = new Date(order.date), fd = new Date(dateFrom);
+      fromOk = !isNaN(od) && od >= fd;
+    }
+      if (dateTo) {
+      const od = new Date(order.date), td = new Date(dateTo);
+      toOk = !isNaN(od) && od <= td;
+    }
+      return statusOk && productOk && fromOk && toOk;
+    });
 
       renderOrders(filteredOrders);
       updateStats(filteredOrders);
     }
 
-    function resetFilters() {
+      function resetFilters() {
       document.getElementById('filterStatus').value = '';
       document.getElementById('filterProduct').value = '';
       document.getElementById('filterDateFrom').value = '';
       document.getElementById('filterDateTo').value = '';
-      
       filteredOrders = [...allOrders];
-      renderOrders(allOrders);
-      updateStats(allOrders);
+      renderOrders(filteredOrders);
+      updateStats(filteredOrders);
     }
 
-    function updateStats(orders) {
-      const total = orders.length;
-      const pending = orders.filter(o => o.status === 'Pending').length;
-      const delivered = orders.filter(o => o.status === 'Delivered').length;
-      const totalSpent = orders.reduce((sum, o) => sum + o.price, 0);
+      function updateStats(orders) {
+      const total      = orders.length;
+      const pending    = orders.filter(o => String(o.status || '').toLowerCase() === 'placed').length;
+      const delivered  = orders.filter(o => String(o.status || '').toLowerCase() === 'delivered').length;
+      const totalSpent = orders.reduce((sum, o) => sum + o.status === 'delivered' && o.paymentstatus === 'paid'? Number(o.orderWorth) : 0 , 0);
 
-      document.getElementById('totalOrders').textContent = total;
-      document.getElementById('pendingOrders').textContent = pending;
+      document.getElementById('totalOrders').textContent     = total;
+      document.getElementById('pendingOrders').textContent   = pending;
       document.getElementById('deliveredOrders').textContent = delivered;
-      document.getElementById('totalSpent').textContent = '₹' + totalSpent.toLocaleString();
+      document.getElementById('totalSpent').textContent      = '₹' + totalSpent.toLocaleString();
     }
 
-    function openCancelModal(orderId) {
-      const order = allOrders.find(o => String(o.id) === String(orderId));
-      if(!order) return;
+      /* ======================= cancel ======================= */
 
-      currentCancelOrder = order;
-      document.getElementById('cancelOrderId').textContent = '#' + order.id;
-      document.getElementById('cancelProduct').textContent = order.product;
-      const reasonInput = document.getElementById('cancelReason');
-      if (reasonInput) reasonInput.value = '';
-      const confirmBtn = document.getElementById('modalConfirmBtn');
-      if (confirmBtn) confirmBtn.disabled = true;
-      document.getElementById('cancelModal').classList.add('active');
-    }
+      function openCancelModal(orderId, sellerId, cropId) {
+        const order = allOrders.find(o =>
+                String(o?.id?.orderId)  === String(orderId) &&
+                String(o?.id?.sellerId) === String(sellerId) &&
+                String(o?.id?.cropId)   === String(cropId));
+        if (!order) { console.warn('openCancelModal: no match', orderId, sellerId, cropId); return; }
 
-    function closeCancelModal() {
+        currentCancelOrder = order;
+        document.getElementById('cancelOrderId').textContent = '#' + orderId;
+        document.getElementById('cancelProduct').textContent = order.id.cropId + ' · seller ' + order.id.sellerId;
+
+        const reasonInput = document.getElementById('cancelReason');
+        if (reasonInput) reasonInput.value = '';
+        const confirmBtn = document.getElementById('modalConfirmBtn');
+        if (confirmBtn) confirmBtn.disabled = true;
+
+        document.getElementById('cancelModal').classList.add('active');
+      }
+
+      function closeCancelModal() {
       document.getElementById('cancelModal').classList.remove('active');
       currentCancelOrder = null;
     }
 
-    async function confirmCancelOrder() {
-      if(!currentCancelOrder) return;
+      async function confirmCancelOrder() {
+        if (!currentCancelOrder) return;
 
-      const reasonElement = document.getElementById('cancelReason');
-      const reason = (reasonElement && reasonElement.value ? reasonEl.value.trim() : 'Reason not mentioned');
-      if(reason === 'Reason not mentioned') {
-        alert('Please provide a reason for cancellation.');
-        return;//again the confirm-box appears and asks for reason. until the user mentions something
-      }
+        const reasonElement = document.getElementById('cancelReason');
+        const reason = reasonElement ? reasonElement.value.trim() : '';
+        if (!reason) { alert('Please provide a reason for cancellation.'); return; }
 
-      const btn = document.getElementById('modalConfirmBtn');
-      const prevText = btn.textContent;
-      btn.disabled = true;
-      btn.textContent = 'Cancelling...';
+        const btn = document.getElementById('modalConfirmBtn');
+        const prevText = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Cancelling…';
 
-      try {
-        const params = new URLSearchParams({
-          orderid: String(currentCancelOrder.id),
-          cancelledby: 'buyer',
-          reason: reason
-        });
-        const response = await fetch('/api/orders/cancel', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: params.toString()
-        });
+        // Capture before any modal close.
+        const orderId  = String(currentCancelOrder.id.orderId);
+        const sellerId = String(currentCancelOrder.id.sellerId);
+        const cropId   = String(currentCancelOrder.id.cropId);
 
-        if(response.ok) {
-          const order = allOrders.find(o => String(o.id) === String(currentCancelOrder.id));
-          if(order) {
-            order.status = 'Cancelled';
+        try {
+          const params = new URLSearchParams({
+            orderid:     orderId,
+            sellerid:    sellerId,
+            cropid:      cropId,
+            cancelledby: 'buyer',
+            reason:      reason
+          });
+
+          const response = await fetch('/api/orders/cancel', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: params.toString()
+          });
+
+          if (!response.ok) {
+            const txt = await response.text().catch(() => '');
+            throw new Error(txt || ('HTTP ' + response.status));
           }
-          renderOrders(filteredOrders);
-          updateStats(filteredOrders);
+
           closeCancelModal();
-          alert('Order #' + currentCancelOrder.id + ' has been cancelled successfully.');
-        } else {
-          const text = await response.text().catch(() => '');
-          alert(text || 'Failed to cancel order. Please try again.');
+          await loadOrders();
+          alert('Order #' + orderId + ' (crop ' + cropId + ') has been cancelled.');
+        } catch (err) {
+          console.error('Cancel order failed:', err);
+          alert('Could not cancel order:\n' + (err.message || err));
+          btn.disabled = false;
+          btn.textContent = prevText;
         }
-      } catch (err) {
-        console.error('Cancel order failed', err);
-        alert('Network error. Please try again.');
-      } finally {
-        btn.textContent = prevText;
-        btn.disabled = false;
       }
+
+      /* ======================= helpers ======================= */
+      function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => (
+    { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]
+      ));
     }
 
-    function formatDate(dateStr) {
-      if(!dateStr) return 'N/A';
-      const date = new Date(dateStr);
-      if(date.toString() === 'Invalid Date') return String(dateStr);
-      return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+      function formatDate(dateStr) {
+      if (!dateStr) return 'N/A';
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return String(dateStr);
+      return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
     }
-
-    // Expose functions if inline handlers are cached somewhere
-    window.viewOrderDetails = viewOrderDetails;
-    window.openCancelModal = openCancelModal;
   </script>
 </body>
 </html>
