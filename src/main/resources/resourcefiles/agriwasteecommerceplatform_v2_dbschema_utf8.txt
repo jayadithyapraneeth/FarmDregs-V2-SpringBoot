@@ -1,0 +1,457 @@
+-- MySQL dump 10.13  Distrib 8.0.42, for Win64 (x86_64)
+--
+-- Host: localhost    Database: agriwasteecommerceplatform
+-- ------------------------------------------------------
+-- Server version	8.0.42
+
+/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
+/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
+/*!50503 SET NAMES utf8mb4 */;
+/*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
+/*!40103 SET TIME_ZONE='+00:00' */;
+/*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
+/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
+/*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
+/*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+
+--
+-- Table structure for table `buyercropjunction`
+--
+
+DROP TABLE IF EXISTS `buyercropjunction`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `buyercropjunction` (
+  `buyerid` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `cropid` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  PRIMARY KEY (`buyerid`,`cropid`),
+  CONSTRAINT `buyercropjunction_buyerdetails_fk` FOREIGN KEY (`buyerid`) REFERENCES `buyerdetails` (`buyerid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `buyerdetails`
+--
+
+DROP TABLE IF EXISTS `buyerdetails`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `buyerdetails` (
+  `buyerid` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `industryname` varchar(30) NOT NULL,
+  `industryid` varchar(15) NOT NULL,
+  `contactno` decimal(10,0) NOT NULL,
+  `contactpersonname` varchar(30) NOT NULL DEFAULT 'Not specified',
+  `emailid` varchar(70) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `industryaddress` text NOT NULL,
+  `industrytype` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `dateregistered` datetime NOT NULL,
+  PRIMARY KEY (`buyerid`),
+  UNIQUE KEY `buyerdetails_unique` (`contactno`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `farmercropjunction`
+--
+
+DROP TABLE IF EXISTS `farmercropjunction`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `farmercropjunction` (
+  `cropid` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `farmerid` varchar(15) NOT NULL,
+  `noofunitsavailable` int NOT NULL,
+  `priceperunit` int NOT NULL,
+  `totalworth` int GENERATED ALWAYS AS ((`priceperunit` * `noofunitsavailable`)) STORED,
+  `productimage` blob,
+  `productdescription` text,
+  PRIMARY KEY (`cropid`,`farmerid`),
+  KEY `farmercropjunction_farmerdetails_fk` (`farmerid`),
+  CONSTRAINT `farmercropjunction_farmerdetails_fk` FOREIGN KEY (`farmerid`) REFERENCES `farmerdetails` (`farmerid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = cp850 */ ;
+/*!50003 SET character_set_results = cp850 */ ;
+/*!50003 SET collation_connection  = cp850_general_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50017 DEFINER=`jayadithyapraneeth`@`localhost`*/ /*!50003 TRIGGER `addremovecrops` AFTER INSERT ON `farmercropjunction` FOR EACH ROW BEGIN
+    IF NOT EXISTS (SELECT 1 FROM inventorydetails WHERE cropid = NEW.cropid) THEN
+        INSERT INTO inventorydetails
+            (cropid, categoryid, unitsavailable, unittype,
+             productimage, minpriceperunit, maxpriceperunit)
+        VALUES
+            (NEW.cropid, 'uncategorized', 0, 'kg',
+             NEW.productimage, NEW.priceperunit, NEW.priceperunit);
+    END IF;
+
+    UPDATE inventorydetails
+    SET unitsavailable = unitsavailable + NEW.noofunitsavailable
+    WHERE cropid = NEW.cropid;
+END */;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = cp850 */ ;
+/*!50003 SET character_set_results = cp850 */ ;
+/*!50003 SET collation_connection  = cp850_general_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50017 DEFINER=`jayadithyapraneeth`@`localhost`*/ /*!50003 TRIGGER `updateinventorypricesoninsert` AFTER INSERT ON `farmercropjunction` FOR EACH ROW BEGIN
+    UPDATE inventorydetails i1
+    SET i1.minpriceperunit = (
+            SELECT MIN(priceperunit) FROM farmercropjunction WHERE cropid = NEW.cropid
+        ),
+        i1.maxpriceperunit = (
+            SELECT MAX(priceperunit) FROM farmercropjunction WHERE cropid = NEW.cropid
+        )
+    WHERE i1.cropid = NEW.cropid;
+END */;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = cp850 */ ;
+/*!50003 SET character_set_results = cp850 */ ;
+/*!50003 SET collation_connection  = cp850_general_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50017 DEFINER=`jayadithyapraneeth`@`localhost`*/ /*!50003 TRIGGER `updateinventoryunits` AFTER UPDATE ON `farmercropjunction` FOR EACH ROW BEGIN
+    IF NEW.noofunitsavailable > OLD.noofunitsavailable THEN
+        UPDATE inventorydetails
+        SET unitsavailable = unitsavailable + (NEW.noofunitsavailable - OLD.noofunitsavailable)
+        WHERE cropid = NEW.cropid;
+    ELSEIF NEW.noofunitsavailable < OLD.noofunitsavailable THEN
+        UPDATE inventorydetails
+        SET unitsavailable = unitsavailable - (OLD.noofunitsavailable - NEW.noofunitsavailable)
+        WHERE cropid = NEW.cropid;
+    END IF;
+END */;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = cp850 */ ;
+/*!50003 SET character_set_results = cp850 */ ;
+/*!50003 SET collation_connection  = cp850_general_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50017 DEFINER=`jayadithyapraneeth`@`localhost`*/ /*!50003 TRIGGER `updateinventoryprices` AFTER UPDATE ON `farmercropjunction` FOR EACH ROW BEGIN
+    IF NOT (OLD.priceperunit <=> NEW.priceperunit) THEN
+        UPDATE inventorydetails i1,
+               (SELECT MIN(priceperunit) AS minprice,
+                       MAX(priceperunit) AS maxprice,
+                       cropid
+                FROM farmercropjunction
+                WHERE cropid = NEW.cropid
+                GROUP BY cropid) i2
+        SET i1.minpriceperunit = i2.minprice,
+            i1.maxpriceperunit = i2.maxprice
+        WHERE i1.cropid = i2.cropid;
+    END IF;
+END */;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = cp850 */ ;
+/*!50003 SET character_set_results = cp850 */ ;
+/*!50003 SET collation_connection  = cp850_general_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50017 DEFINER=`jayadithyapraneeth`@`localhost`*/ /*!50003 TRIGGER `updatepricesoninventory1` AFTER DELETE ON `farmercropjunction` FOR EACH ROW BEGIN
+    UPDATE inventorydetails
+    SET minpriceperunit = COALESCE(
+            (SELECT MIN(priceperunit) FROM farmercropjunction WHERE cropid = OLD.cropid), 0),
+        maxpriceperunit = COALESCE(
+            (SELECT MAX(priceperunit) FROM farmercropjunction WHERE cropid = OLD.cropid), 0),
+        unitsavailable  = GREATEST(unitsavailable - OLD.noofunitsavailable, 0)
+    WHERE cropid = OLD.cropid;
+END */;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+
+--
+-- Table structure for table `farmerdetails`
+--
+
+DROP TABLE IF EXISTS `farmerdetails`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `farmerdetails` (
+  `farmerid` varchar(15) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `fullname` varchar(100) NOT NULL,
+  `farmeraddress` text NOT NULL,
+  `phoneno` decimal(10,0) NOT NULL,
+  `emailid` varchar(70) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT NULL,
+  `dateregistered` datetime NOT NULL,
+  `profilepicture` longblob,
+  PRIMARY KEY (`farmerid`),
+  UNIQUE KEY `phoneno` (`phoneno`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `inventorydetails`
+--
+
+DROP TABLE IF EXISTS `inventorydetails`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `inventorydetails` (
+  `cropid` varchar(30) NOT NULL,
+  `categoryid` varchar(30) DEFAULT NULL,
+  `unitsavailable` int NOT NULL,
+  `unittype` varchar(20) NOT NULL,
+  `productimage` longblob,
+  `minpriceperunit` int NOT NULL DEFAULT '0',
+  `maxpriceperunit` int NOT NULL DEFAULT '0',
+  PRIMARY KEY (`cropid`),
+  CONSTRAINT `inventorydetails_chk_1` CHECK ((`unitsavailable` >= 0))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `logincredentials`
+--
+
+DROP TABLE IF EXISTS `logincredentials`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `logincredentials` (
+  `userid` varchar(25) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `password` varchar(100) NOT NULL,
+  `role` enum('seller','buyer') NOT NULL,
+  PRIMARY KEY (`userid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='both farmers asd buyers exist but differ with the column "role"';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `orderhistory`
+--
+
+DROP TABLE IF EXISTS `orderhistory`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `orderhistory` (
+  `orderid` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `sellerid` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `buyerid` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `cropid` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `noofunits` int NOT NULL,
+  `orderworth` int NOT NULL,
+  `fromaddress` text NOT NULL,
+  `toaddress` text NOT NULL,
+  `status` enum('accepted','rejected','placed','cancelled','delivered') CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `reason` text,
+  `Date` datetime NOT NULL,
+  `paymentstatus` enum('pending','paid','denied') CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL DEFAULT 'pending',
+  `paymentdate` datetime DEFAULT NULL,
+  `delivereddate` date DEFAULT NULL,
+  `unitprice` float DEFAULT NULL,
+  `totalpayable` int NOT NULL COMMENT 'order worth + GST + platform fee + shipping charges',
+  `cancelledby` enum('seller','buyer') DEFAULT NULL,
+  PRIMARY KEY (`orderid`,`sellerid`,`cropid`),
+  KEY `orderhistory_inventorydetails_fk` (`cropid`),
+  KEY `orderhistory_farmerdetails_fk` (`sellerid`),
+  KEY `orderhistory_logincredentials_fk` (`buyerid`),
+  CONSTRAINT `orderhistory_buyerdetails_fk` FOREIGN KEY (`buyerid`) REFERENCES `buyerdetails` (`buyerid`),
+  CONSTRAINT `orderhistory_logincredentials_fk` FOREIGN KEY (`buyerid`) REFERENCES `logincredentials` (`userid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50017 DEFINER=`jayadithyapraneeth`@`localhost`*/ /*!50003 TRIGGER `temporarytrigger` AFTER INSERT ON `orderhistory` FOR EACH ROW begin
+
+	if new.status = 'accepted' then
+
+	update farmercropjunction set noofunitsavailable = noofunitsavailable - new.noofunits where cropid = new.cropid and farmerid = new.sellerid;
+
+    end if;
+
+end */;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50017 DEFINER=`jayadithyapraneeth`@`localhost`*/ /*!50003 TRIGGER `updatefarmercropunits` AFTER UPDATE ON `orderhistory` FOR EACH ROW begin
+	if new.status = 'accepted' and old.status = 'placed' then
+	update farmercropjunction set noofunitsavailable = noofunitsavailable - new.noofunits where cropid = new.cropid and farmerid = new.sellerid;
+    end if;
+end */;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50017 DEFINER=`jayadithyapraneeth`@`localhost`*/ /*!50003 TRIGGER `updateinventoryunits2` AFTER UPDATE ON `orderhistory` FOR EACH ROW begin
+	if new.status = 'cancelled' and old.status = 'accepted'then
+    update farmercropjunction set noofunitsavailable = noofunitsavailable + old.noofunits where cropid = old.cropid and farmerid = old.sellerid;
+    end if;
+end */;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50017 DEFINER=`jayadithyapraneeth`@`localhost`*/ /*!50003 TRIGGER `temporarytrigger1` BEFORE DELETE ON `orderhistory` FOR EACH ROW begin
+	if old.status = 'accepted'then
+    update farmercropjunction set noofunitsavailable = noofunitsavailable + old.noofunits where cropid = old.cropid and farmerid = old.sellerid;
+    end if;
+end */;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+
+--
+-- Table structure for table `temporaryregistrationbuyer`
+--
+
+DROP TABLE IF EXISTS `temporaryregistrationbuyer`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `temporaryregistrationbuyer` (
+  `regtoken` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `industryname` varchar(30) NOT NULL,
+  `industryid` varchar(15) NOT NULL,
+  `contactno` decimal(10,0) NOT NULL,
+  `emailid` varchar(70) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `industryaddress` text NOT NULL,
+  `industrytype` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `industrypassword` varchar(100) NOT NULL,
+  `otp` varchar(6) DEFAULT NULL,
+  PRIMARY KEY (`regtoken`),
+  UNIQUE KEY `buyerdetails_unique` (`contactno`),
+  UNIQUE KEY `temporaryregistrationbuyer_unique` (`emailid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `temporaryregistrationfarmer`
+--
+
+DROP TABLE IF EXISTS `temporaryregistrationfarmer`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `temporaryregistrationfarmer` (
+  `regtoken` varchar(100) NOT NULL,
+  `farmerid` varchar(30) NOT NULL,
+  `farmerpassword` varchar(100) NOT NULL,
+  `fullname` varchar(100) NOT NULL,
+  `emailid` varchar(70) NOT NULL,
+  `phone` decimal(10,0) NOT NULL,
+  `address` text NOT NULL,
+  `otp` varchar(6) DEFAULT NULL,
+  PRIMARY KEY (`regtoken`),
+  UNIQUE KEY `temporaryregistrationfarmer_unique` (`emailid`,`phone`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `usershoppingcart`
+--
+
+DROP TABLE IF EXISTS `usershoppingcart`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `usershoppingcart` (
+  `priceperunit` int NOT NULL,
+  `quantitypurchasing` int NOT NULL,
+  `totalcost` int GENERATED ALWAYS AS ((`priceperunit` * `quantitypurchasing`)) VIRTUAL NOT NULL,
+  `buyerid` varchar(30) NOT NULL,
+  `itemid` varchar(30) NOT NULL,
+  `cropid` varchar(30) NOT NULL,
+  `sellerid` varchar(30) NOT NULL,
+  PRIMARY KEY (`itemid`,`buyerid`,`cropid`,`sellerid`),
+  KEY `usershoppingcart_buyer_fk` (`buyerid`),
+  KEY `usershoppingcart_seller_fk` (`sellerid`),
+  CONSTRAINT `usershoppingcart_buyer_fk` FOREIGN KEY (`buyerid`) REFERENCES `buyerdetails` (`buyerid`),
+  CONSTRAINT `usershoppingcart_seller_fk` FOREIGN KEY (`sellerid`) REFERENCES `farmerdetails` (`farmerid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping events for database 'agriwasteecommerceplatform'
+--
+
+--
+-- Dumping routines for database 'agriwasteecommerceplatform'
+--
+/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
+
+/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
+/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
+/*!40014 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS */;
+/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
+/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+/*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
+
+-- Dump completed on 2026-11-15 13:00:07

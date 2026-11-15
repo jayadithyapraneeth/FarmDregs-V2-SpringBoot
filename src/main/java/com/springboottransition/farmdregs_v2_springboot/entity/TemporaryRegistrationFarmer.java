@@ -15,13 +15,13 @@ public class TemporaryRegistrationFarmer {
     @Column(name = "fullname", length = 100, nullable = false)
     private String fullname;
 
-    @Column(name = "farmerid", length = 15, nullable = false)
+    @Column(name = "farmerid", length = 30, nullable = false)
     private String username;
 
     @Column(name = "phoneno", precision = 10, scale = 0, nullable = false)
     private BigDecimal phoneno;
 
-    @Column(name = "emailid", length = 70)
+    @Column(name = "emailid", length = 70, nullable = false)
     private String email;
 
     @Column(name = "address", columnDefinition = "TEXT", nullable = false)
@@ -30,7 +30,7 @@ public class TemporaryRegistrationFarmer {
     @Column(name = "farmerpassword", length = 100, nullable = false)
     private String password;
 
-    @Column(name = "otp", length = 6)
+    @Column(name = "otp", length = 6)//to handle the otp easily, it is defined as varchar(6) in the DB - but restricted the exact length to 6
     private String otp;
 
     public TemporaryRegistrationFarmer() {}
