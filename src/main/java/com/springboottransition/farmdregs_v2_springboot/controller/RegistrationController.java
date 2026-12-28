@@ -63,7 +63,7 @@ public class RegistrationController {
     }
 
     @PostMapping("/seller")
-    public ResponseEntity<?> registerSeller(@ModelAttribute TemporaryRegistrationFarmer seller, HttpSession session) {
+    public ResponseEntity<?> registerSeller(@RequestBody TemporaryRegistrationFarmer seller, HttpSession session) {
 
         RegistrationStatusMessage existingAccountStatus = checkUserAccountExistenceStatus(seller.getFarmerId(), seller.getEmailId(), "seller");
 

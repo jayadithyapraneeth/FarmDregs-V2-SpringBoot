@@ -1,0 +1,964 @@
+﻿### FILE: BuyerCropJunction.java
+package com.springboottransition.farmdregs_v2_springboot.entity;
+
+import jakarta.persistence.*;
+
+@Entity
+@Table(name = "buyercropjunction")
+public class BuyerCropJunction {
+
+    @EmbeddedId
+    private BuyerCropJunctionId id;
+
+    public BuyerCropJunction() {}
+
+    public BuyerCropJunction(BuyerCropJunctionId id) {
+        this.id = id;
+    }
+
+    public BuyerCropJunctionId getId() {
+        return id;
+    }
+    public void setId(BuyerCropJunctionId id) {
+        this.id = id;
+    }
+}
+
+### FILE: BuyerCropJunctionId.java
+package com.springboottransition.farmdregs_v2_springboot.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
+import java.io.Serializable;
+import java.util.Objects;
+
+@Embeddable
+public class BuyerCropJunctionId implements Serializable {
+
+    @Column(name = "buyerid", length = 30, nullable = false)
+    private String buyerId;
+
+    @Column(name = "cropid", length = 30, nullable = false)
+    private String cropId;
+
+    public BuyerCropJunctionId() {}
+
+    public BuyerCropJunctionId(String buyerId, String cropId) {
+        this.buyerId = buyerId;
+        this.cropId = cropId;
+    }
+
+    public String getBuyerId() { return buyerId; }
+    public void setBuyerId(String buyerId) { this.buyerId = buyerId; }
+
+    public String getCropId() { return cropId; }
+    public void setCropId(String cropId) { this.cropId = cropId; }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        BuyerCropJunctionId that = (BuyerCropJunctionId) o;
+        return Objects.equals(buyerId, that.buyerId) && Objects.equals(cropId, that.cropId);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(buyerId, cropId);
+    }
+}
+
+### FILE: BuyerDetails.java
+package com.springboottransition.farmdregs_v2_springboot.entity;
+
+import jakarta.persistence.*;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "buyerdetails")
+public class BuyerDetails {
+
+    @Id
+    @Column(name = "buyerid", length = 30, nullable = false)
+    private String buyerId;
+
+    @Column(name = "industryname", length = 30, nullable = false)
+    private String industryName;
+
+    @Column(name = "industryid", length = 15, nullable = false)
+    private String industryId;
+
+    @Column(name = "contactpersonname", length = 30, nullable = false)//communication handler name
+    private String contactPersonName;
+
+    @Column(name = "contactno", precision = 10, scale = 0, nullable = false, unique = true)//communications handler contact phone number
+    private BigDecimal contactNo;
+
+    @Column(name = "emailid", length = 70, nullable = false)
+    private String emailId;
+
+    @Column(name = "industryaddress", columnDefinition = "TEXT", nullable = false)
+    private String industryAddress;
+
+    @Column(name = "industrytype", length = 50, nullable = false)
+    private String industryType;
+
+    @Column(name = "dateregistered", nullable = false)
+    private LocalDateTime dateRegistered;
+
+
+    //Getter and Setter methods
+    public BuyerDetails() {}
+
+    public String getBuyerId() {
+        return buyerId;
+    }
+    public void setBuyerId(String buyerId) {
+        this.buyerId = buyerId;
+    }
+
+    public String getIndustryName() {
+        return industryName;
+    }
+    public void setIndustryName(String industryName) {
+        this.industryName = industryName;
+    }
+
+    public String getIndustryId() {
+        return industryId;
+    }
+    public void setIndustryId(String industryId) {
+        this.industryId = industryId;
+    }
+
+    public BigDecimal getContactNo() {
+        return contactNo;
+    }
+    public void setContactNo(BigDecimal contactNo) {
+        this.contactNo = contactNo;
+    }
+
+    public String getEmailId() {
+        return emailId;
+    }
+    public void setEmailId(String emailId) {
+        this.emailId = emailId;
+    }
+
+    public String getIndustryAddress() {
+        return industryAddress;
+    }
+    public void setIndustryAddress(String industryAddress) {
+        this.industryAddress = industryAddress;
+    }
+
+    public String getIndustryType() {
+        return industryType;
+    }
+    public void setIndustryType(String industryType) {
+        this.industryType = industryType;
+    }
+
+    public LocalDateTime getDateRegistered() {
+        return dateRegistered;
+    }
+    public void setDateRegistered(LocalDateTime dateRegistered) {
+        this.dateRegistered = dateRegistered;
+    }
+
+    public String getContactPersonName() { return contactPersonName; }
+    public void setContactPersonName(String contactPersonName){ this.contactPersonName = contactPersonName; }
+
+}
+
+### FILE: FarmerCropJunction.java
+package com.springboottransition.farmdregs_v2_springboot.entity;
+
+import jakarta.persistence.*;
+
+@Entity
+@Table(name = "farmercropjunction")
+public class FarmerCropJunction {
+    @EmbeddedId
+    private FarmerCropJunctionId id;
+
+    @Column(name = "noofunitsavailable", nullable = false)
+    private Integer noOfUnitsAvailable;
+
+    @Column(name = "priceperunit", nullable = false)
+    private Integer pricePerUnit;
+
+    @Column(name = "totalworth", insertable = false, updatable = false)
+    private Integer totalWorth;
+
+    @Lob
+    @Column(name = "productimage", columnDefinition = "BLOB")
+    private byte[] productImage;
+
+    @Column(name = "productdescription", columnDefinition = "TEXT")
+    private String productDescription;
+
+    public FarmerCropJunction() {}
+
+    public FarmerCropJunctionId getId() {
+        return id;
+    } public void setId(FarmerCropJunctionId id) {
+        this.id = id;
+    }
+
+    public Integer getNoOfUnitsAvailable() {
+        return noOfUnitsAvailable;
+    }
+    public void setNoOfUnitsAvailable(Integer noOfUnitsAvailable) {
+        this.noOfUnitsAvailable = noOfUnitsAvailable;
+    }
+
+    public Integer getPricePerUnit() {
+        return pricePerUnit;
+    } public void setPricePerUnit(Integer pricePerUnit) {
+        this.pricePerUnit = pricePerUnit;
+    }
+
+    public Integer getTotalWorth() {
+        return totalWorth;
+    }
+
+    public byte[] getProductImage() {
+        return productImage;
+    } public void setProductImage(byte[] productImage) {
+        this.productImage = productImage;
+    }
+
+    public String getProductDescription() {
+        return productDescription;
+    }public void setProductDescription(String productDescription) {
+        this.productDescription = productDescription;
+    }
+}
+
+### FILE: FarmerCropJunctionId.java
+package com.springboottransition.farmdregs_v2_springboot.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
+import java.io.Serializable;
+import java.util.Objects;
+
+@Embeddable
+public class FarmerCropJunctionId implements Serializable {
+    @Column(name = "cropid", length = 30, nullable = false) private String cropId;
+    @Column(name = "farmerid", length = 15, nullable = false) private String farmerId;
+
+    public FarmerCropJunctionId() {}
+
+    public FarmerCropJunctionId(String cropId, String farmerId) {
+        this.cropId = cropId; this.farmerId = farmerId;
+    }
+
+    public String getCropId() {
+        return cropId;
+    }
+    public void setCropId(String cropId) {
+        this.cropId = cropId;
+    }
+
+    public String getFarmerId() {
+        return farmerId;
+    }
+    public void setFarmerId(String farmerId) {
+        this.farmerId = farmerId;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o)
+            return true;
+        if (o == null || getClass() != o.getClass())
+            return false;
+
+        FarmerCropJunctionId that = (FarmerCropJunctionId) o;
+        return Objects.equals(cropId, that.cropId) && Objects.equals(farmerId, that.farmerId);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(cropId, farmerId);
+    }
+}
+
+### FILE: FarmerDetails.java
+package com.springboottransition.farmdregs_v2_springboot.entity;
+
+import jakarta.persistence.*;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "farmerdetails")
+public class FarmerDetails {
+    @Id
+    @Column(name = "farmerid", length = 15, nullable = false)
+    private String farmerId;
+
+    @Column(name = "fullname", length = 100, nullable = false)
+    private String fullName;
+
+    @Column(name = "farmeraddress", columnDefinition = "TEXT", nullable = false)
+    private String farmerAddress;
+
+    @Column(name = "phoneno", precision = 10, scale = 0, nullable = false, unique = true)
+    private BigDecimal phoneNo;
+
+    @Column(name = "emailid", length = 70)
+    private String emailId;
+
+    @Column(name = "dateregistered", nullable = false)
+    private LocalDateTime dateRegistered;
+
+    @Lob
+    @Column(name = "profilepicture", columnDefinition = "LONGBLOB")
+    private byte[] profilePicture;
+
+    //Getter and Setter methods
+    public FarmerDetails() {}
+
+    public String getFarmerId() {
+        return farmerId;
+    }
+    public void setFarmerId(String farmerId) {
+        this.farmerId = farmerId;
+    }
+
+    public String getFullName() {
+        return fullName;
+    }
+    public void setFullName(String fullName) {
+        this.fullName = fullName;
+    }
+
+    public String getFarmerAddress() {
+        return farmerAddress;
+    }
+    public void setFarmerAddress(String farmerAddress) {
+        this.farmerAddress = farmerAddress;
+    }
+
+    public BigDecimal getPhoneNo() {
+        return phoneNo;
+    }
+    public void setPhoneNo(BigDecimal phoneNo) {
+        this.phoneNo = phoneNo;
+    }
+
+    public String getEmailId() {
+        return emailId;
+    }
+    public void setEmailId(String emailId) {
+        this.emailId = emailId;
+    }
+
+    public LocalDateTime getDateRegistered() {
+        return dateRegistered;
+    }
+    public void setDateRegistered(LocalDateTime dateRegistered) {
+        this.dateRegistered = dateRegistered;
+    }
+
+    public byte[] getProfilePicture() {
+        return profilePicture;
+    }
+    public void setProfilePicture(byte[] profilePicture) {
+        this.profilePicture = profilePicture;
+    }
+}
+
+### FILE: InventoryDetails.java
+package com.springboottransition.farmdregs_v2_springboot.entity;
+
+import jakarta.persistence.*;
+
+@Entity
+@Table(name = "inventorydetails")
+public class InventoryDetails {
+    @Id
+    @Column(name = "cropid", length = 30, nullable = false)
+    private String cropId;
+
+    @Column(name = "categoryid", length = 30)
+    private String categoryId;
+
+    @Column(name = "unitsavailable", nullable = false)
+    private Integer unitsAvailable;
+
+    @Column(name = "unittype", length = 20, nullable = false)
+    private String unitType;
+
+    @Lob
+    @Column(name = "productimage", columnDefinition = "LONGBLOB")
+    private byte[] productImage;
+
+    @Column(name="minpriceperunit", nullable = false)
+    private Integer minPricePerUnit;
+
+    @Column(name="maxpriceperunit", nullable = false)
+    private Integer maxPricePerUnit;
+
+    public InventoryDetails() {}
+
+    public String getCropId() {
+        return cropId;
+    }
+    public void setCropId(String cropId) {
+        this.cropId = cropId;
+    }
+
+    public String getCategoryId() {
+        return categoryId;
+    }
+    public void setCategoryId(String categoryId) {
+        this.categoryId = categoryId;
+    }
+
+    public Integer getUnitsAvailable() {
+        return unitsAvailable;
+    }
+    public void setUnitsAvailable(Integer unitsAvailable) {
+        this.unitsAvailable = unitsAvailable;
+    }
+
+    public String getUnitType() {
+        return unitType;
+    }
+    public void setUnitType(String unitType) {
+        this.unitType = unitType;
+    }
+
+    public byte[] getProductImage() {
+        return productImage;
+    }
+    public void setProductImage(byte[] productImage) {
+        this.productImage = productImage;
+    }
+
+    public Integer getMinPricePerUnit() {
+        return minPricePerUnit;
+    }
+
+    public void setMinPricePerUnit(Integer minPricePerUnit) {
+        this.minPricePerUnit = minPricePerUnit;
+    }
+
+    public Integer getMaxPricePerUnit() {
+        return maxPricePerUnit;
+    }
+
+    public void setMaxPricePerUnit(Integer maxPricePerUnit) {
+        this.maxPricePerUnit = maxPricePerUnit;
+    }
+}
+
+### FILE: LoginCredentials.java
+package com.springboottransition.farmdregs_v2_springboot.entity;
+
+import jakarta.persistence.*;
+
+@Entity
+@Table(name="logincredentials")
+public class LoginCredentials {
+
+    @Id
+    @Column(name = "userid", length = 25, nullable = false)
+    private String userId;
+
+    @Column(name = "password", length = 100, nullable = false)
+    private String password;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "role", nullable = false)
+    private Role role;
+
+    public LoginCredentials() {}
+
+    public LoginCredentials(String userId, String password, Role role) {
+        this.userId = userId; this.password = password; this.role = role;
+    }
+
+    public String getUserId() {
+        return userId;
+    }
+    public void setUserId(String userId) {
+        this.userId = userId;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+    public void setPassword(String password) {
+        this.password = password;
+    }
+
+    public Role getRole() {
+        return role;
+    }
+    public void setRole(Role role) {
+        this.role = role;
+    }
+
+}
+
+### FILE: OrderHistory.java
+package com.springboottransition.farmdregs_v2_springboot.entity;
+
+import jakarta.persistence.*;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "orderhistory")
+public class OrderHistory {
+    @EmbeddedId
+    private OrderHistoryId id;
+
+    @Column(name = "buyerid", length = 30, nullable = false)
+    private String buyerId;
+
+//    @Column(name = "sellerid", length = 30, nullable = false)
+//    private String sellerId;
+
+    @Column(name = "noofunits", nullable = false) private Integer noOfUnits;//noounitsordered
+    @Column(name = "orderworth", nullable = false) private Integer orderWorth;
+    @Column(name = "totalpayable", nullable = false) private Integer totalPayable;
+
+    @Column(name = "fromaddress", columnDefinition = "TEXT", nullable = false)
+    private String fromAddress;
+
+    @Column(name = "toaddress", columnDefinition = "TEXT", nullable = false)
+    private String toAddress;
+
+    @Enumerated(EnumType.STRING)//order status
+    @Column(name = "status", nullable = false)
+    private OrderStatus status;//'accepted','rejected','placed','cancelled','delivered'
+
+    @Column(name = "reason", columnDefinition = "TEXT") private String reason;//will stay null if order is not cancelled
+    @Column(name = "Date", nullable = false) private LocalDateTime date;//order placement date
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "paymentstatus", nullable = false) //"paid","pending","denied"
+    private PaymentStatus paymentStatus;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "cancelledby")
+    private Role cancelledby;
+
+    @Column(name = "paymentdate") private LocalDateTime paymentDate;
+    @Column(name = "delivereddate") private LocalDate deliveredDate;
+    @Column(name = "unitprice") private Float unitPrice;
+
+    public OrderHistory() {}
+
+    public OrderHistoryId getId() { return id; }
+    public void setId(OrderHistoryId id) { this.id = id; }
+
+    public String getBuyerId() { return buyerId; }
+    public void setBuyerId(String buyerId) { this.buyerId = buyerId; }
+
+    public Integer getNoOfUnits() { return noOfUnits; }
+    public void setNoOfUnits(Integer noOfUnits) { this.noOfUnits = noOfUnits; }
+
+    public Integer getOrderWorth() { return orderWorth; }
+    public Integer getTotalPayable() { return totalPayable; }
+    public void setOrderWorthAndTotalPayable(Integer orderWorth, Integer otherCharges) {
+        this.orderWorth = orderWorth;
+        this.totalPayable = this.orderWorth + otherCharges;
+    }
+
+    public String getFromAddress() { return fromAddress; }
+    public void setFromAddress(String fromAddress) { this.fromAddress = fromAddress; }
+
+    public String getToAddress() { return toAddress; }
+    public void setToAddress(String toAddress) { this.toAddress = toAddress; }
+
+    public OrderStatus getStatus() { return status; }
+    public void setStatus(OrderStatus status) { this.status = status; }
+
+    public String getReason() { return reason; }
+    public void setReason(String reason) { this.reason = reason; }
+
+    public LocalDateTime getDate() { return date; }
+    public void setDate(LocalDateTime date) { this.date = date; }
+
+    public PaymentStatus getPaymentStatus() { return paymentStatus; }
+    public void setPaymentStatus(PaymentStatus paymentStatus) { this.paymentStatus = paymentStatus; }
+
+    public LocalDateTime getPaymentDate() { return paymentDate; }
+    public void setPaymentDate(LocalDateTime paymentDate) { this.paymentDate = paymentDate; }
+
+    public LocalDate getDeliveredDate() { return deliveredDate; }
+    public void setDeliveredDate(LocalDate deliveredDate) { this.deliveredDate = deliveredDate; }
+
+    public Float getUnitPrice() { return unitPrice; }
+    public void setUnitPrice(Float unitPrice) { this.unitPrice = unitPrice; }
+
+    public Role getCancelledby() { return cancelledby; }
+    public void setCancelledby(Role cancelledby) { this.cancelledby = cancelledby; }
+
+//    public String getSellerId() { return sellerId; }
+//    public void setSellerId(String sellerId) { this.sellerId = sellerId; }
+}
+
+### FILE: OrderHistoryId.java
+package com.springboottransition.farmdregs_v2_springboot.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
+import java.io.Serializable;
+import java.util.Objects;
+
+@Embeddable
+public class OrderHistoryId implements Serializable {
+
+    @Column(name = "orderid", length = 60, nullable = false)
+    private String orderId;
+
+    @Column(name = "sellerid", length = 30, nullable = false)
+    private String sellerId;
+
+    @Column(name = "cropid", length = 40, nullable = false)
+    private String cropId;
+
+    public OrderHistoryId() {}
+
+    public OrderHistoryId(String orderId, String sellerId, String cropId) {
+        this.orderId = orderId;
+        this.sellerId = sellerId;
+        this.cropId = cropId;
+    }
+
+    public String getOrderId() {
+        return orderId;
+    }
+    public void setOrderId(String orderId) {
+        this.orderId = orderId;
+    }
+
+    public String getSellerId() {
+        return sellerId;
+    }
+    public void setSellerId(String sellerId) {
+        this.sellerId = sellerId;
+    }
+
+    public String getCropId() {
+        return cropId;
+    }
+    public void setCropId(String cropId) {
+        this.cropId = cropId;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+
+        if (o == null || getClass() != o.getClass()) return false;
+
+        OrderHistoryId that = (OrderHistoryId) o;
+
+        return Objects.equals(orderId, that.orderId) && Objects.equals(sellerId, that.sellerId) && Objects.equals(cropId, that.cropId);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(orderId, sellerId, cropId);
+    }
+}
+
+### FILE: OrderStatus.java
+package com.springboottransition.farmdregs_v2_springboot.entity;
+
+public enum OrderStatus {
+    placed, accepted, rejected, cancelled, delivered
+}//placed => initial order placement - still seller not accepted
+//accepted => seller accepted the order - after placed
+//rejected => seller rejected the order - after placed
+//cancelled => buyer cancelled the order - after accepted
+//delivered => order delivered to the buyer - after accepted
+
+### FILE: PaymentStatus.java
+package com.springboottransition.farmdregs_v2_springboot.entity;
+
+public enum PaymentStatus {
+    pending, paid, denied
+}
+
+### FILE: RegistrationStatusMessage.java
+package com.springboottransition.farmdregs_v2_springboot.entity;
+
+public enum RegistrationStatusMessage {
+    emailId_already_exists, userId_already_exists, newAccount, unknownError
+}
+
+### FILE: Role.java
+package com.springboottransition.farmdregs_v2_springboot.entity;
+
+public enum Role {
+    seller, buyer
+}
+
+### FILE: TemporaryRegistrationBuyer.java
+package com.springboottransition.farmdregs_v2_springboot.entity;
+
+import jakarta.persistence.*;
+import java.math.BigDecimal;
+@Entity
+@Table(name = "temporaryregistrationbuyer")
+public class TemporaryRegistrationBuyer {
+    @Id
+    @Column(name = "regtoken", length = 100, nullable = false)
+    private String regToken;
+
+    @Column(name = "industryname", length = 30, nullable = false)
+    private String industryname;
+
+    @Column(name = "industryid", length = 15, nullable = false)
+    private String industryid;
+
+    @Column(name = "contactno", precision = 10, scale = 0, nullable = false, unique = true)
+    private BigDecimal phoneno;
+
+    @Column(name = "emailid", length = 70, nullable = false, unique = true)
+    private String emailid;
+
+    @Column(name = "industryaddress", columnDefinition = "TEXT", nullable = false)
+    private String industrylocation;
+
+    @Column(name = "industrytype", length = 50, nullable = false)
+    private String industrytype;
+
+    @Column(name = "industrypassword", length = 100, nullable = false)
+    private String password;
+
+    @Column(name = "contactpersonname", length = 30, nullable = false)
+    private  String contactpersonname;
+
+    @Column(name = "otp", length = 6)
+    private String otp;
+
+    public TemporaryRegistrationBuyer() {}
+
+    public String getRegToken() {
+        return regToken;
+    }
+    public void setRegToken(String regToken) {
+        this.regToken = regToken;
+    }
+
+    public String getIndustryName() {
+        return industryname;
+    }
+    public void setIndustryName(String industryName) {
+        this.industryname = industryName;
+    }
+
+    public String getIndustryId() {
+        return industryid;
+    }
+    public void setIndustryId(String industryId) {
+        this.industryid = industryId;
+    }
+
+    public BigDecimal getContactNo() {
+        return phoneno;
+    }
+    public void setContactNo(BigDecimal contactNo) {
+        this.phoneno = contactNo;
+    }
+
+    public String getEmailId() {
+        return emailid;
+    }
+    public void setEmailId(String emailId) {
+        this.emailid = emailId;
+    }
+
+    public String getIndustryAddress() {
+        return industrylocation;
+    }
+    public void setIndustryAddress(String industryAddress) {
+        this.industrylocation = industryAddress;
+    }
+
+    public String getIndustryType() {
+        return industrytype;
+    }
+    public void setIndustryType(String industryType) {
+        this.industrytype = industryType;
+    }
+
+    public String getIndustryPassword() { return password;}
+    public void setIndustryPassword(String industryPassword) { this.password = industryPassword; }
+
+    public String getOtp() {
+        return otp;
+    }
+    public void setOtp(String otp) {
+        this.otp = otp;
+    }
+
+    public String getContactPersonName() {
+        return contactpersonname;
+    }
+    public void setContactPersonName(String contactpersonname) {
+        this.contactpersonname = contactpersonname;
+    }
+}
+
+### FILE: TemporaryRegistrationFarmer.java
+package com.springboottransition.farmdregs_v2_springboot.entity;
+
+import jakarta.persistence.*;
+import java.math.BigDecimal;
+
+
+@Entity
+@Table(name = "temporaryregistrationfarmer")
+public class TemporaryRegistrationFarmer {
+
+    @Id
+    @Column(name = "regtoken", length = 100, nullable = false)
+    private String regToken;
+
+    @Column(name = "fullname", length = 100, nullable = false)
+    private String fullname;
+
+    @Column(name = "farmerid", length = 30, nullable = false)
+    private String username;
+
+    @Column(name = "phoneno", precision = 10, scale = 0, nullable = false)
+    private BigDecimal phoneno;
+
+    @Column(name = "emailid", length = 70, nullable = false)
+    private String email;
+
+    @Column(name = "address", columnDefinition = "TEXT", nullable = false)
+    private String location;
+
+    @Column(name = "farmerpassword", length = 100, nullable = false)
+    private String password;
+
+    @Column(name = "otp", length = 6)//to handle the otp easily, it is defined as varchar(6) in the DB - but restricted the exact length to 6
+    private String otp;
+
+    public TemporaryRegistrationFarmer() {}
+
+    public String getRegToken() { return regToken; }
+    public void setRegToken(String regToken) { this.regToken = regToken; }
+
+    public String getFullName() { return fullname; }
+    public void setFullName(String fullName) { this.fullname = fullName; }
+
+    public String getFarmerId() { return username; }
+    public void setFarmerId(String farmerId) { this.username = farmerId; }
+
+    public BigDecimal getPhoneno() { return phoneno; }
+    public void setPhoneno(BigDecimal phoneno) { this.phoneno = phoneno; }
+
+    public String getEmailId() { return email; }
+    public void setEmailId(String emailId) { this.email = emailId; }
+
+    public String getAddress() { return location; }
+    public void setAddress(String address) { this.location = address; }
+
+    public String getFarmerPassword() { return password; }
+    public void setFarmerPassword(String farmerPassword) { this.password = farmerPassword; }
+
+    public String getOtp() { return otp; }
+    public void setOtp(String otp) { this.otp = otp; }
+}
+
+### FILE: UserShoppingCart.java
+package com.springboottransition.farmdregs_v2_springboot.entity;
+
+import jakarta.persistence.*;
+@Entity
+@Table(name = "usershoppingcart")
+public class UserShoppingCart {
+
+    @EmbeddedId
+    private UserShoppingCartId id;
+
+    @Column(name = "quantitypurchasing", nullable = false)
+    private Integer quantity;
+
+    @Column(name = "priceperunit", nullable = false)
+    private Float unitPrice;
+
+    @Column(name = "totalcost", nullable = false)//this is an auto-generated column
+    private Float totalcost;
+
+    public UserShoppingCart() {}
+
+    public UserShoppingCartId getId() { return id; }
+    public void setId(UserShoppingCartId id) { this.id = id; }
+
+    public Integer getQuantity() { return quantity; }
+    public void setQuantity(Integer quantity) { this.quantity = quantity; }
+
+    public Float getUnitPrice() { return unitPrice; }
+    public void setUnitPrice(Float unitPrice) { this.unitPrice = unitPrice; }
+
+    public Float getTotalcost() { return totalcost; }
+}
+
+### FILE: UserShoppingCartId.java
+package com.springboottransition.farmdregs_v2_springboot.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
+import java.io.Serializable;
+import java.util.Objects;
+
+@Embeddable
+public class UserShoppingCartId implements Serializable {
+    @Column(name = "buyerid", length = 30, nullable = false)
+    private String buyerId;
+
+    @Column(name = "cropid", length = 30, nullable = false)
+    private String cropId;
+
+    @Column(name = "sellerid", length = 30, nullable = false)
+    private String sellerId;
+
+    public UserShoppingCartId() {}
+
+    public UserShoppingCartId(String buyerId, String cropId, String sellerId) {
+        this.buyerId = buyerId;
+        this.cropId = cropId;
+        this.sellerId = sellerId;
+    }
+
+    public String getBuyerId() { return buyerId; }
+    public void setBuyerId(String buyerId) { this.buyerId = buyerId; }
+
+    public String getCropId() { return cropId; }
+    public void setCropId(String cropId) { this.cropId = cropId; }
+
+    public String getSellerId() { return sellerId; }
+    public void setSellerId(String sellerId) { this.sellerId = sellerId; }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass())
+            return false;
+        UserShoppingCartId that = (UserShoppingCartId) o;
+        return Objects.equals(buyerId, that.buyerId) && Objects.equals(cropId, that.cropId) && Objects.equals(sellerId, that.sellerId);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(buyerId, cropId, sellerId);
+    }
+}
+

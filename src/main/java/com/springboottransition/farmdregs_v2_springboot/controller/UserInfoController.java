@@ -106,7 +106,7 @@ public class UserInfoController {
 
     }
 
-    @PutMapping(value="/farmer-profileupdate/", consumes = "multipart/form-data")
+    @PutMapping(value="/farmer-profileupdate", consumes = "multipart/form-data")
     public ResponseEntity<?> updateFarmerProfile(@ModelAttribute FarmerProfileUpdateDTO newDetailsDTO, HttpSession session){
         String farmerId = (String) session.getAttribute("userid");
 

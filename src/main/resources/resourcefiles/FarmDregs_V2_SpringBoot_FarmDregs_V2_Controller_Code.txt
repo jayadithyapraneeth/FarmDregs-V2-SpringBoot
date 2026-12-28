@@ -1,0 +1,642 @@
+﻿### FILE: AuthController.java
+package com.springboottransition.farmdregs_v2_springboot.controller;
+
+import com.springboottransition.farmdregs_v2_springboot.dto.LoginRequestDTO;
+import com.springboottransition.farmdregs_v2_springboot.dto.LoginResponseDTO;
+
+import com.springboottransition.farmdregs_v2_springboot.service.AuthService;
+
+import com.springboottransition.farmdregs_v2_springboot.service.EmailService;
+import com.springboottransition.farmdregs_v2_springboot.service.OTPGenerationService;
+import jakarta.servlet.http.HttpSession;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/auth")
+public class AuthController {
+
+    @Autowired private AuthService authService;
+    @Autowired private OTPGenerationService otpGenerationService;
+    @Autowired private EmailService emailService;
+    @Autowired private PasswordEncoder passwordEncoder;
+
+    @PostMapping("/login")
+    public ResponseEntity<?> login(@RequestBody LoginRequestDTO loginRequest, HttpSession session) {//to complete the project quickly, I have reduced the frontend JS and fetched the raw form fields
+        LoginResponseDTO response = authService.authenticate(loginRequest, session);
+
+        System.out.println("response object success: "+response.isSuccess());
+
+        System.out.println(loginRequest.toString());
+        System.out.println(loginRequest.getUserid() + loginRequest.getPassword() + loginRequest.getRole());
+
+        if (response != null && response.isSuccess()) {
+            session.setAttribute("userid", response.getUserId());
+            session.setAttribute("role", response.getRole());
+            session.setAttribute("currentusername", response.getFullname());//fullname
+            session.setAttribute("loginstatus", "alive");
+            System.out.println("login successful");
+            return ResponseEntity.ok(Map.of("status", "success"));
+        } else {
+            System.err.println("login failed");
+            return ResponseEntity.status(401).body(Map.of("status", "failed"));
+        }
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<String> logout(HttpSession session) {
+        authService.logout(session);
+        return ResponseEntity.ok("{\"status\":\"success\",\"message\":\"Logged out successfully\"}");
+    }
+
+    @PostMapping("/forgot-userid")
+    public ResponseEntity<?> forgotUserId(@RequestBody Map<String, String> payload, HttpSession session) {
+        String email = payload.get("email");
+        String password = payload.get("password");
+        String role = payload.get("role");
+
+        String found = authService.processForgotUserId(email, password, role);
+
+        if(found == null) {
+            return ResponseEntity.ok(Map.of("status", "userid_notfound"));
+        }
+
+        String otp = otpGenerationService.getOtp("forgotuserid" + System.currentTimeMillis());
+
+        session.setAttribute(email,otp);//emailId acts as unique identity for the user until the recovery process completes and also used to send the recovered userid
+        session.setAttribute("recoveredresource", found);
+        emailService.sendEmail(email, "FarmDregs - User ID Recovery OTP", "Your identity verification OTP is: " + otp);
+        return ResponseEntity.ok(Map.of("status", "userid_found"));
+    }
+
+    @PostMapping("/forgot-password")//here the purpose is to reset password by a cause/situation, not by intention
+    public ResponseEntity<?> forgotPassword(@RequestBody Map<String, String> payload, HttpSession session) {
+        String email = payload.get("email");
+        String userId = payload.get("userid");
+        String role = payload.get("role");
+
+        boolean found = authService.processForgotPassword(email, userId,role);
+
+        if(!found){
+            return ResponseEntity.ok(Map.of("status", "userid_notfound"));
+        }
+
+//        String otp = otpGenerationService.getOtp("forgotpassword" + System.currentTimeMillis());
+//
+//        session.setAttribute(email,otp);//emailId acts as unique identity for the user until the recovery process completes and also used to send the recovered userid
+//        session.setAttribute("userid", userId);
+//        System.out.println("mail address at authcontroller: "+email);
+//        System.out.println("trimmed mail address at authcontroller: "+ email.trim());
+//        emailService.sendEmail(email.trim(), "FarmDregs - PASSWORD Recovery OTP", "Your identity verification OTP is: " + otp);
+        return ResponseEntity.ok(Map.of("status", "userid_found"));
+    }
+
+    @PostMapping("/reset-password")//here the purpose is to set up new password by intention
+    public ResponseEntity<?> newPasswordSetup1(@RequestBody Map<String, String> payload, HttpSession session) {
+        String email = payload.get("email");
+        session.setAttribute("newPassword", passwordEncoder.encode(payload.get("newPassword")));
+        String oldPassword = payload.get("oldPassword");//if the user unable to pass the old password, they should use forgot password service
+        String role = payload.get("role");
+
+        int found = authService.processResetPassword(email, oldPassword, role);
+
+        if(found == 0){
+            session.removeAttribute("newPassword");
+            return ResponseEntity.ok(Map.of("status", "email_notfound"));
+        }else if(found == -1){
+            session.removeAttribute("newPassword");
+            return ResponseEntity.ok(Map.of("status", "oldpassword_incorrect"));
+        }
+
+        String otp = otpGenerationService.getOtp("forgotpassword" + System.currentTimeMillis());
+
+        session.setAttribute("role", role);
+        session.setAttribute(email,otp);//emailId acts as unique identity for the user until the recovery process completes and also used to send the recovered userid
+        emailService.sendEmail(email, "FarmDregs - PASSWORD Reset OTP", "Your identity verification OTP is: " + otp);
+
+        return ResponseEntity.ok(Map.of("status", "email_found"));
+    }
+
+    @PostMapping("/reset-password-normal")//here the purpose is to set up new password when the user forgets old password
+    public ResponseEntity<?> newPasswordSetup2(@RequestBody Map<String, String> payload, HttpSession session) {
+        String email = payload.get("email");
+        session.setAttribute("newPassword", passwordEncoder.encode(payload.get("newPassword")));
+        String role = payload.get("role");
+
+        String otp = otpGenerationService.getOtp("forgotpassword" + System.currentTimeMillis());
+
+        session.setAttribute("role", role);
+        session.setAttribute(email,otp);//emailId acts as unique identity for the user until the recovery process completes and also used to send the recovered userid
+        emailService.sendEmail(email, "FarmDregs - PASSWORD Recovery OTP", "Your identity verification OTP is: " + otp);
+
+        return ResponseEntity.ok(Map.of("status", "password_saved"));
+    }
+
+    @PostMapping("/verify-otp")
+    public ResponseEntity<?> verifyOtp(@RequestBody Map<String, String> otpPayload, HttpSession session){
+
+        boolean verificationstatus = authService.verifyOTP(otpPayload, session);//we are using this service to process three types of requests, so we can't put all the response logic in the @Restcontroller
+
+        if(verificationstatus){
+            return ResponseEntity.ok(200);//Map.of("verified", verificationstatus.get("status"), "message", verificationstatus.get("message")));
+        }else{
+            return ResponseEntity.badRequest().build();//Map.of("verified", verificationstatus.get("status"), "message", verificationstatus.get("message")));
+        }
+
+    }
+
+}
+
+### FILE: OrderController.java
+package com.springboottransition.farmdregs_v2_springboot.controller;
+
+import com.springboottransition.farmdregs_v2_springboot.dto.OrderItemDTO;
+import com.springboottransition.farmdregs_v2_springboot.entity.OrderHistory;
+import com.springboottransition.farmdregs_v2_springboot.entity.OrderStatus;
+import com.springboottransition.farmdregs_v2_springboot.entity.Role;
+import com.springboottransition.farmdregs_v2_springboot.service.OrderService;
+import jakarta.servlet.http.HttpSession;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/orders")
+public class OrderController {
+
+    @Autowired
+    private OrderService orderService;
+
+    @GetMapping("/buyer")//showing order list for buyer in their orders page and profile page dashboard
+    public ResponseEntity<?> getBuyerOrders(HttpSession session) {
+        String buyerId = (String) session.getAttribute("userid");
+        if (buyerId == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Unauthorized"));
+        }
+
+        List<OrderHistory> orders = orderService.getBuyerOrders(buyerId);
+
+        return ResponseEntity.ok(orders);
+    }
+
+    @GetMapping("/farmer")//showing order list for seller in their orders page
+    public ResponseEntity<?> getFarmerOrders(HttpSession session) {
+        String farmerId = (String) session.getAttribute("userid");
+        if (farmerId == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Unauthorized"));
+        }
+
+        List<OrderHistory> orders = orderService.getFarmerOrders(farmerId);
+
+        return ResponseEntity.ok(orders);
+    }
+
+    @PostMapping("/place")//placing a new order
+    public ResponseEntity<?> placeOrder(@RequestParam("deliveryAddress") String deliveryAddress, @RequestBody List<OrderItemDTO> items, HttpSession session) {
+        String buyerId = (String) session.getAttribute("userid");
+        if (buyerId == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Unauthorized"));
+        }
+
+        String orderId = orderService.placeOrder(buyerId, deliveryAddress, items);
+
+        return ResponseEntity.ok(Map.of("status", "success", "orderId", orderId));
+    }
+
+    //this endpoint will be used only by the sellers in the current implementation of the project
+    @PutMapping("/status")//status update is an administration level manual-request, used by sellers and logistics handlers
+    public ResponseEntity<?> updateOrderStatus(@RequestParam("orderid") String orderId, @RequestParam("cropid") String cropId, @RequestParam("status") OrderStatus status, HttpSession session) {
+        String userId = (String) session.getAttribute("userid");
+        if (userId == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Unauthorized"));
+        }
+
+        boolean updateStatus = orderService.updateOrderStatus(orderId, userId, cropId, status);
+        if(updateStatus)
+            return ResponseEntity.ok(Map.of("status", "success", "message", "Order status updated to " + status));
+        else
+            return ResponseEntity.ok(Map.of("status", "failed", "message", "Order status not updated, try again"));
+    }
+
+    @PostMapping(value = "/cancel", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)// a single orderid includes multiple products
+    public ResponseEntity<?> cancelOrder(@RequestParam("orderid") String orderId,
+                                         @RequestParam(name = "sellerid", required = false) String sellerId,
+                                         @RequestParam(name = "cropid",   required = false)  String cropId,
+                                         @RequestParam("cancelledby") Role cancelledBy, @RequestParam("reason") String reason, HttpSession session){
+
+        String userId = (String) session.getAttribute("userid");
+        System.out.println("userId at cancel controller: "+userId);
+        if(userId == null){
+            return ResponseEntity.badRequest().body(Map.of("error", "unauthorized"));
+        }
+
+        System.out.println("cancelled by "+cancelledBy);
+        boolean cancellationstatus = orderService.cancelOrder(orderId, sellerId, cropId, cancelledBy, reason);
+
+        if(cancellationstatus)
+            return ResponseEntity.ok(Map.of("status", "successful"));
+        else
+            return ResponseEntity.internalServerError().body(Map.of("status", "unsuccessful"));
+
+    }
+
+}
+
+### FILE: ProductController.java
+package com.springboottransition.farmdregs_v2_springboot.controller;
+
+import com.springboottransition.farmdregs_v2_springboot.dto.EditItemDTO;
+import com.springboottransition.farmdregs_v2_springboot.dto.NewProductDTO;
+import com.springboottransition.farmdregs_v2_springboot.entity.InventoryDetails;
+import com.springboottransition.farmdregs_v2_springboot.repository.ExistingProductDTOProjection;
+import com.springboottransition.farmdregs_v2_springboot.repository.FarmerCropJunctionRepository;
+import com.springboottransition.farmdregs_v2_springboot.repository.FarmerProductDetailProjection;
+import com.springboottransition.farmdregs_v2_springboot.service.ProductService;
+import jakarta.servlet.http.HttpSession;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/products")
+public class ProductController {
+
+    @Autowired private ProductService productService;
+    @Autowired private FarmerCropJunctionRepository farmerCropRepo;
+
+    @GetMapping("/catalog")//existing products display for buyers
+    public ResponseEntity<List<InventoryDetails>> getProductCatalog() {//the JS should handle the list
+        return ResponseEntity.ok(productService.getAllInventoryProducts());
+    }
+
+//    @GetMapping("/price-range/{cropId}")
+//    public ResponseEntity<PriceRangeProjection> getPriceRange(@PathVariable String cropId) {
+//        return ResponseEntity.ok(productService.getPriceRange(cropId));
+//    }
+
+    @GetMapping("/farmers/{cropId}")//all farmers supplying a specific cropId
+    public ResponseEntity<List<FarmerProductDetailProjection>> getSupplyingFarmers(@PathVariable String cropId) {
+        return ResponseEntity.ok(productService.getSupplyingFarmers(cropId));
+    }
+
+
+    @GetMapping("/product-management")//existing products display for farmers to manage the products
+    public ResponseEntity<?> manageProducts(HttpSession session) {
+        String userId = (String) session.getAttribute("userid");
+        if (userId == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Unauthorized access"));
+        }
+        List<ExistingProductDTOProjection> products = productService.getFarmerProducts(userId);
+        return ResponseEntity.ok(products);
+    }
+
+    @GetMapping("/image/{cropId}")
+    public ResponseEntity<byte[]> getProductImage(@PathVariable String cropId) {
+        byte[] imageBytes = productService.getProductImage(cropId);
+        if (imageBytes == null || imageBytes.length == 0) {
+            return ResponseEntity.notFound().build();
+        }
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.IMAGE_JPEG);
+        return new ResponseEntity<>(imageBytes, headers, HttpStatus.OK);
+    }
+
+    @GetMapping("/image/farmer/{cropId}/{farmerId}")
+    public ResponseEntity<byte[]> getFarmerProductImage(@PathVariable String cropId, @PathVariable String farmerId) {
+        byte[] imageBytes = productService.getFarmerProductImage(cropId, farmerId);
+        if (imageBytes == null || imageBytes.length == 0) {
+            return ResponseEntity.notFound().build();
+        }
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.IMAGE_JPEG);
+        return new ResponseEntity<>(imageBytes, headers, HttpStatus.OK);
+    }
+
+
+    @PostMapping(value = "/save-with-image", consumes = "multipart/form-data")//adding new product by seller(farmer), should only place the url inside the double quotes within value="" statement
+    public ResponseEntity<?> saveNewProduct(@ModelAttribute NewProductDTO cropJunction, HttpSession session) {//as FarmerCropJunction entity has "productimage" column, we can bypass manual parameter distribution
+        String userId = (String) session.getAttribute("userid");
+        if (userId == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Unauthorized access"));
+        }
+
+        System.out.println("New product");
+        cropJunction.setFarmerid(userId);//the FarmerCropJunction entity contains all the parameters, but FarmerId needs to be fed manually as it is an Embedded ID
+        boolean status = productService.addOrUpdateFarmerCrop(cropJunction);
+        if(status){
+            return ResponseEntity.ok(Map.of("status", "success", "message", "Product saved successfully"));
+        }else{
+            return ResponseEntity.ok(Map.of("status", "failed", "message", "Product not saved, please try again"));
+        }
+
+    }
+
+    @PutMapping("/edit-product")
+    public ResponseEntity<?> editProduct(@RequestBody EditItemDTO modificationdetails, HttpSession session){
+        String userId = (String) session.getAttribute("userid");
+        if (userId == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Unauthorized access"));
+        }
+
+        modificationdetails.setFarmerId(userId);
+
+        System.out.println(modificationdetails.getCropid()+ modificationdetails.getFarmerId()+ modificationdetails.getNoofunitsavailable()+ modificationdetails.getPriceperunit());
+
+        boolean editStatus = productService.addOrUpdateFarmerCrop(modificationdetails);//cropid is embedded inside the DTO
+
+        return ResponseEntity.ok(Map.of("status", editStatus, "message", editStatus ? "Product listing edited successfully" : "Product listing not edited successfully"));
+
+    }
+
+    @DeleteMapping("/delete/{cropId}")//farmer deleting a listing from their profile
+    public ResponseEntity<?> deleteProduct(@PathVariable String cropId, HttpSession session) {
+        String userId = (String) session.getAttribute("userid");
+        if (userId == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Unauthorized access"));
+        }
+        boolean status = productService.deleteFarmerCrop(cropId, userId);
+
+        System.out.println("product deletion status: "+ status);
+
+        return ResponseEntity.ok(Map.of("status", status, "message", status?"Product deleted successfully":"Product deletion failed"));
+    }
+
+    @GetMapping("/regions")
+    public ResponseEntity<List<String>> getDistinctRegions(){
+        return ResponseEntity.ok(productService.getAvailableRegions());
+    }
+
+}
+
+### FILE: RegistrationController.java
+package com.springboottransition.farmdregs_v2_springboot.controller;
+
+import com.springboottransition.farmdregs_v2_springboot.entity.RegistrationStatusMessage;
+import com.springboottransition.farmdregs_v2_springboot.entity.TemporaryRegistrationBuyer;
+import com.springboottransition.farmdregs_v2_springboot.entity.TemporaryRegistrationFarmer;
+
+import com.springboottransition.farmdregs_v2_springboot.repository.BuyerDetailsRepository;
+import com.springboottransition.farmdregs_v2_springboot.repository.FarmerDetailsRepository;
+import com.springboottransition.farmdregs_v2_springboot.repository.LoginCredentialsRepository;
+import com.springboottransition.farmdregs_v2_springboot.service.RegistrationService;
+
+import jakarta.servlet.http.HttpSession;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/registration")
+public class RegistrationController {
+    @Autowired private RegistrationService registrationService;
+    @Autowired private FarmerDetailsRepository farmerDetailsRepository;
+    @Autowired private BuyerDetailsRepository buyerDetailsRepository;
+
+    @PostMapping("/buyer")
+    public ResponseEntity<?> registerBuyer(@RequestBody TemporaryRegistrationBuyer buyer, HttpSession session) {
+
+        RegistrationStatusMessage existingAccountStatus = checkUserAccountExistenceStatus(buyer.getIndustryId(), buyer.getEmailId(), "buyer");
+
+        if(existingAccountStatus.equals(RegistrationStatusMessage.newAccount)){
+        }else if(existingAccountStatus.equals(RegistrationStatusMessage.emailId_already_exists))
+            return ResponseEntity.badRequest().body(Map.of("status", "failed", "message", "error: "+ RegistrationStatusMessage.emailId_already_exists).toString());
+        else if(existingAccountStatus.equals(RegistrationStatusMessage.userId_already_exists))
+            return ResponseEntity.badRequest().body(Map.of("status", "failed", "message", "error: "+ RegistrationStatusMessage.userId_already_exists).toString());
+
+        String token = registrationService.registerTemporaryBuyer(buyer);
+        session.setAttribute("regToken", token);//if the session persists, the regToken can be retrieved while verifying the email or phone number
+        return ResponseEntity.ok(Map.of("status", "success"));//regToken won't be disclosed to the browser, only session id maintains the registration cycle
+    }
+
+    private RegistrationStatusMessage checkUserAccountExistenceStatus(String userId, String emailId, String role) {
+        switch (role){
+            case "buyer":
+                if(buyerDetailsRepository.existsByEmailId(emailId)){
+                    return RegistrationStatusMessage.emailId_already_exists;
+                }else if(buyerDetailsRepository.existsByBuyerId(userId)){
+                    return RegistrationStatusMessage.userId_already_exists;
+                }else{
+                    return RegistrationStatusMessage.newAccount;
+                }
+            case "seller":
+                if(farmerDetailsRepository.existsByEmailId(emailId)){
+                    return RegistrationStatusMessage.emailId_already_exists;
+                }else if(farmerDetailsRepository.existsByFarmerId(userId)){
+                    return RegistrationStatusMessage.userId_already_exists;
+                }else{
+                    return RegistrationStatusMessage.newAccount;
+                }
+            default:
+                return RegistrationStatusMessage.unknownError;
+        }
+    }
+
+    @PostMapping("/seller")
+    public ResponseEntity<?> registerSeller(@ModelAttribute TemporaryRegistrationFarmer seller, HttpSession session) {
+
+        RegistrationStatusMessage existingAccountStatus = checkUserAccountExistenceStatus(seller.getFarmerId(), seller.getEmailId(), "seller");
+
+        if(existingAccountStatus.equals(RegistrationStatusMessage.newAccount)){
+        }else if(existingAccountStatus.equals(RegistrationStatusMessage.emailId_already_exists))
+            return ResponseEntity.badRequest().body(Map.of("status", "failed", "message", "error: "+ RegistrationStatusMessage.emailId_already_exists).toString());
+        else if(existingAccountStatus.equals(RegistrationStatusMessage.userId_already_exists))
+            return ResponseEntity.badRequest().body(Map.of("status", "failed", "message", "error: "+ RegistrationStatusMessage.userId_already_exists).toString());
+
+        String token = registrationService.registerTemporaryFarmer(seller);
+        session.setAttribute("regToken", token);//if the session persists, the regToken can be retrieved while verifying the email or phone number
+        return ResponseEntity.ok(Map.of("status", "success"));//regToken won't be disclosed to the browser, only session id maintains the registration cycle
+    }
+
+    @PostMapping("/verify-buyer-otp")
+    public ResponseEntity<?> verifyBuyerOtp(@RequestParam Map<String, String> otp, HttpSession session) {
+        if(session.getAttribute("regToken") == null){//if the regToken is null, then the must be in a broken session or a malicious user might be accessing this url
+            return ResponseEntity.badRequest().body(Map.of("verified", false, "message", "Invalid session, registration token not found. Please try registering again...!"));
+        }
+
+        String regToken = (String) session.getAttribute("regToken");
+
+        boolean verified = registrationService.verifyBuyerOtpAndFinalize(regToken, otp.get("code"));
+        if (verified) {
+            return ResponseEntity.ok(Map.of("verified", true, "message", "Buyer account verified and created."));
+        } else {
+            return ResponseEntity.badRequest().body(Map.of("verified", false, "message", "Invalid OTP or registration token."));
+        }
+    }
+
+    @PostMapping("/verify-seller-otp")
+    public ResponseEntity<?> verifySellerOtp(@RequestParam Map<String,String> otp, HttpSession session) {
+        if(session.getAttribute("regToken") == null){//if the regToken is null, then the must be in a broken session or a malicious user might be accessing this url
+            return ResponseEntity.badRequest().body(Map.of("verified", false, "message", "Invalid session, registration token not found. Please try registering again...!"));
+        }
+
+        String regToken = (String) session.getAttribute("regToken");
+
+        boolean verified = registrationService.verifyFarmerOtpAndFinalize(regToken, otp.get("code"));
+        if (verified) {
+            return ResponseEntity.ok(Map.of("verified", true, "message", "Farmer account verified and created."));
+        } else {
+            return ResponseEntity.badRequest().body(Map.of("verified", false, "message", "Invalid OTP or registration token."));
+        }
+    }
+
+}
+
+### FILE: UserInfoController.java
+package com.springboottransition.farmdregs_v2_springboot.controller;
+
+import com.springboottransition.farmdregs_v2_springboot.dto.BuyerProfileUpdateDTO;
+import com.springboottransition.farmdregs_v2_springboot.dto.FarmerProfileUpdateDTO;
+import com.springboottransition.farmdregs_v2_springboot.repository.BuyerDetailsRepository;
+import com.springboottransition.farmdregs_v2_springboot.repository.FarmerDetailsRepository;
+import jakarta.servlet.http.HttpSession;
+
+import com.springboottransition.farmdregs_v2_springboot.service.UserService;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.HashMap;
+import java.util.Map;
+
+
+@RestController
+@RequestMapping("/api/user")
+public class UserInfoController {
+
+    @Autowired private UserService userService;
+    @Autowired private BuyerDetailsRepository buyerDetailsRepository;
+    @Autowired private FarmerDetailsRepository farmerDetailsRepo;
+
+    @GetMapping("/current") //current user info stored in the session attributes
+    public ResponseEntity<?> getCurrentUserInfo(HttpSession session) {
+        String userId = (String) session.getAttribute("userid");
+        String role = (String) session.getAttribute("role");
+        String username = (String) session.getAttribute("currentusername");
+        String loginStatus = (String) session.getAttribute("loginstatus");
+
+        if (userId == null){
+            return ResponseEntity.status(401).body("401 error: The guest user have limited access only");
+        } else if("died".equalsIgnoreCase(loginStatus)) {
+            return ResponseEntity.status(401).body(Map.of("error", "Session expired or invalid"));
+        }
+
+        Map<String, String> userInfo = new HashMap<>();
+        userInfo.put("userid", userId);
+        userInfo.put("role", role);
+        userInfo.put("currentusername", username);
+        userInfo.put("loginstatus", loginStatus);
+
+        if ("buyer".equalsIgnoreCase(role)) {
+            buyerDetailsRepository.findById(userId).ifPresent(b -> {
+                //the activeorders/pendingorders data will be fetched by BuyersHomepage.html dynamically
+                userInfo.put("industryname", b.getIndustryName());
+                userInfo.put("industrytype", b.getIndustryType());
+                userInfo.put("contactpersonname", b.getContactPersonName());
+                userInfo.put("phone", String.valueOf(b.getContactNo()));
+                userInfo.put("address", b.getIndustryAddress());
+                userInfo.put("email", b.getEmailId());
+            });
+        } else if ("seller".equalsIgnoreCase(role)) {
+            farmerDetailsRepo.findById(userId).ifPresent(f -> {
+                userInfo.put("fullname", f.getFullName());
+                userInfo.put("location", f.getFarmerAddress());
+                userInfo.put("phone", String.valueOf(f.getPhoneNo()));
+                userInfo.put("email", f.getEmailId());
+                userInfo.put("dateregistered", f.getDateRegistered().toString());//account opening date
+            });
+        }
+
+        return ResponseEntity.ok(userInfo);
+    }
+
+    @GetMapping("/profile-picture/{userid}")
+    public ResponseEntity<byte[]> getProfilePicture(@PathVariable String userid) {
+        byte[] imageBytes = userService.getFarmerProfilePicture(userid);
+        if (imageBytes == null || imageBytes.length == 0) {
+            return ResponseEntity.notFound().build();
+        }
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.IMAGE_JPEG);
+        //return ResponseEntity.ok().body(imageBytes);
+        return new ResponseEntity<>(imageBytes, headers, HttpStatus.OK);
+    }
+
+
+    @PutMapping("/buyer-profileupdate")
+    public ResponseEntity<?> updateBuyerProfile(@RequestBody BuyerProfileUpdateDTO newDetailsDTO, HttpSession session){
+        String buyerId = (String) session.getAttribute("userid");
+        if(buyerId != null && newDetailsDTO != null){
+            try {
+
+                int updateStatus = userService.updateBuyerProfile(newDetailsDTO, buyerId);//upon successful update operation, 1 will be returned
+
+                if (updateStatus == 1) {
+                    return ResponseEntity.ok(Map.of("status", "successful"));//request processed successfully
+                } else {
+                    System.out.println("Profile update unsuccessful");
+                    return ResponseEntity.internalServerError().body(Map.of("status", "unsuccessful"));//server side error
+                }
+            }catch(Exception e){
+                e.printStackTrace();
+                return ResponseEntity.internalServerError().body(Map.of("status", "unsuccessful"));
+            }
+        }else{
+            return ResponseEntity.badRequest().body(Map.of("status", "new details not found in the request"));//clientside error
+        }
+
+    }
+
+    @PutMapping(value="/farmer-profileupdate/", consumes = "multipart/form-data")
+    public ResponseEntity<?> updateFarmerProfile(@ModelAttribute FarmerProfileUpdateDTO newDetailsDTO, HttpSession session){
+        String farmerId = (String) session.getAttribute("userid");
+
+        if (farmerId == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Unauthorized access"));
+        }
+        if(newDetailsDTO == null) {
+            return ResponseEntity.badRequest().body(Map.of("status", "new details not found in the request"));//clientside error
+        }
+
+        try {
+
+            int updateStatus = userService.updateFarmerProfile(newDetailsDTO,farmerId);//upon successful update operation, 1 will be returned
+
+            //if(file != null)
+              //  userService.updateProfilePicture(farmerId, file);
+
+            if(updateStatus == 1){
+                return ResponseEntity.ok(Map.of("status", "successful"));//request processed successfully
+            }else{
+                System.err.println("Profile update unsuccessful");
+                return ResponseEntity.ok(Map.of("status", "failure"));//server side error
+            }
+
+        } catch (Exception e) {
+            System.err.println("Error updating the profile: "+e.getMessage());
+            return ResponseEntity.badRequest().body(Map.of("error", "Update failed: " + e.getMessage()));
+        }
+    }
+
+}
+

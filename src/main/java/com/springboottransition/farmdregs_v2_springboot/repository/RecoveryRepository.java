@@ -33,7 +33,7 @@ public interface RecoveryRepository extends JpaRepository<LoginCredentials, Stri
         @Query(value="select l.password from logincredentials l inner join buyerdetails b on l.userid = b.buyerid where b.emailid = :emailid", nativeQuery = true)
         String getBuyerPasswordByEmailId(@Param("emailid") String email);
 
-        @Query(value="select l.password from logincredentials l inner join farmerdetails b on l.userid = b.buyerid where b.emailid = :emailid", nativeQuery = true)
+        @Query(value="select l.password from logincredentials l inner join farmerdetails b on l.userid = b.farmerid where b.emailid = :emailid", nativeQuery = true)
         String getSellerPasswordByEmailId(@Param("emailid") String email);
 }
 

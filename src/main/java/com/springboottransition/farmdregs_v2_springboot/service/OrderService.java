@@ -241,14 +241,20 @@ public class OrderService {
                     sellerIdSet.add(oid.getSellerId());
 
                     if (sellerIdSet.contains(oid.getSellerId())) {
-                        if (OrderItems.get(oid.getSellerId()).contains(oid.getCropId())) {
-                            continue;//this is not possible, because the database does not allow multiple entries for a single product with in a single order
-                        } else {
-                            OrderItems.get(oid.getSellerId()).add(oid.getCropId());
+                        if(OrderItems.containsKey(oid.getSellerId())){
+                            if (OrderItems.get(oid.getSellerId()).contains(oid.getCropId())) {
+                                continue;//this is not possible, because the database does not allow multiple entries for a single product with in a single order
+                            } else {
+                                OrderItems.get(oid.getSellerId()).add(oid.getCropId());
+                            }
+                        }else{
+                            System.err.println("Seller ID not found in OrderItems");
                         }
+
                     } else {
                         OrderItems.put(oid.getSellerId(), new ArrayList<String>());
                         OrderItems.get(oid.getSellerId()).add(oid.getCropId());
+                        sellerIdSet.add(oid.getSellerId());
                     }
                 }
 

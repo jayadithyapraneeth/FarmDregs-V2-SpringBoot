@@ -18,7 +18,7 @@ public class TemporaryRegistrationFarmer {
     @Column(name = "farmerid", length = 30, nullable = false)
     private String username;
 
-    @Column(name = "phoneno", precision = 10, scale = 0, nullable = false)
+    @Column(name = "phone", precision = 10, scale = 0, nullable = false)
     private BigDecimal phoneno;
 
     @Column(name = "emailid", length = 70, nullable = false)

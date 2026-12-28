@@ -36,7 +36,7 @@ public interface OrderHistoryRepository extends JpaRepository<OrderHistory, Orde
 
     //only a single item from a single farmer will be cancelled
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query(value = "UPDATE orderhistory SET status = 'cancelled', cancelledby = :cancelledby, reason = :reason, o.paymentstatus = 'denied' WHERE orderid = :orderId AND sellerid = :sellerId AND cropid = :cropId AND status IN ('placed','accepted')", nativeQuery = true)
+    @Query(value = "UPDATE orderhistory SET status = 'cancelled', cancelledby = :cancelledby, reason = :reason, paymentstatus = 'denied' WHERE orderid = :orderId AND sellerid = :sellerId AND cropid = :cropId AND status IN ('placed','accepted')", nativeQuery = true)
     int cancelOrderLine(@Param("cancelledby") String cancelledby,
                         @Param("reason")     String reason,
                         @Param("orderId")    String orderId,

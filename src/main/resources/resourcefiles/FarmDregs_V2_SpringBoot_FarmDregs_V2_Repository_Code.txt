@@ -1,0 +1,356 @@
+﻿### FILE: BuyerCropJunctionRepository.java
+package com.springboottransition.farmdregs_v2_springboot.repository;
+
+import com.springboottransition.farmdregs_v2_springboot.entity.BuyerCropJunction;
+import com.springboottransition.farmdregs_v2_springboot.entity.BuyerCropJunctionId;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+
+@Repository
+public interface BuyerCropJunctionRepository extends JpaRepository<BuyerCropJunction, BuyerCropJunctionId> {//this interface should include the Embedded key class also
+    List<BuyerCropJunction> findByIdBuyerId(BuyerCropJunctionId buyerCropJunctionId);
+
+    //currently we are not using BuyerCropJunction entity anywhere in the project
+
+}
+
+### FILE: BuyerDetailsRepository.java
+package com.springboottransition.farmdregs_v2_springboot.repository;
+
+import com.springboottransition.farmdregs_v2_springboot.entity.BuyerDetails;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.stereotype.Repository;
+
+import java.math.BigDecimal;
+import java.util.Optional;
+
+@Repository
+public interface BuyerDetailsRepository extends JpaRepository<BuyerDetails, String> {
+    Optional<BuyerDetails> findByEmailId(String emailId);
+    Optional<BuyerDetails> findById(String buyerId);
+
+    boolean existsByBuyerId(String buyerId);
+    boolean existsByEmailId(String emialId);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value="update buyerdetails set industryname = :industryname, industrytype = :industrytype, emailid = :email, contactno = :phone, industryaddress = :industryaddress where buyerid = :buyerid", nativeQuery = true)
+    int updateBuyerDetails(String industryname, String industrytype, String email, BigDecimal phone, String industryaddress, String buyerid);
+}
+
+
+
+
+
+### FILE: ExistingProductDTOProjection.java
+package com.springboottransition.farmdregs_v2_springboot.repository;
+
+import java.math.BigDecimal;
+
+public interface ExistingProductDTOProjection {//this will be used as a Read only DTO
+    String getCropId();
+    String getCategoryId();
+    Integer getNoOfUnitsAvailable();
+    Double getPricePerUnit();
+    Double getTotalWorth();
+    String getAvailabilityStatus();
+}
+
+### FILE: FarmerCropJunctionRepository.java
+package com.springboottransition.farmdregs_v2_springboot.repository;
+
+import com.springboottransition.farmdregs_v2_springboot.entity.FarmerCropJunction;
+
+import com.springboottransition.farmdregs_v2_springboot.entity.FarmerCropJunctionId;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface FarmerCropJunctionRepository extends JpaRepository<FarmerCropJunction, FarmerCropJunctionId> {
+    //List<FarmerCropJunction> findByIdFarmerId(String farmerId);
+    List<FarmerCropJunction> findByIdCropId(String cropId);
+
+    @Query(value="SELECT f.productimage FROM farmercropjunction f WHERE f.cropid = :cropId AND f.farmerid = :farmerId", nativeQuery = true)
+    Optional<byte[]> findProductImageByCropIdAndFarmerId(@Param("cropId") String cropId, @Param("farmerId") String farmerId);
+
+    @Query(value = "SELECT productimage FROM farmercropjunction WHERE cropid = :cropId AND productimage IS NOT NULL LIMIT 1", nativeQuery = true)
+    Optional<byte[]> findProductImageByCropId(@Param("cropId") String cropId);
+
+    @Query(value = "SELECT a.farmerid AS farmerid, b.fullname AS farmerName, CAST(b.phoneno AS CHAR) AS contactNumber, b.farmeraddress AS location, a.priceperunit AS pricePerUnit, a.noofunitsavailable AS noOfUnitsAvailable FROM farmercropjunction a JOIN farmerdetails b ON a.farmerid = b.farmerid WHERE a.cropid = :cropId", nativeQuery = true)
+    List<FarmerProductDetailProjection> findFarmerDetailsByCropId(@Param("cropId") String cropId);
+
+    @Query(value = "SELECT cropid, MIN(priceperunit) AS minPrice, MAX(priceperunit) AS maxPrice FROM farmercropjunction WHERE cropid = :cropId", nativeQuery = true)
+    PriceRangeProjection findPriceRangeByCropId(@Param("cropId") String cropId);
+
+    @Query(value = "SELECT f.cropid AS cropId, i.categoryid AS categoryId, f.noofunitsavailable AS noOfUnitsAvailable, f.priceperunit AS pricePerUnit, f.totalworth AS totalWorth, case when noofunitsavailable > 0 then 'available' else 'not available' end as availabilityStatus FROM farmercropjunction f JOIN inventorydetails i ON f.cropid = i.cropid WHERE f.farmerid = :farmerId", nativeQuery = true)
+    List<ExistingProductDTOProjection> findFarmerProductsWithCategory(@Param("farmerId") String farmerId);
+
+    @Query(value = "SELECT DISTINCT b.farmeraddress FROM farmercropjunction a JOIN farmerdetails b ON a.farmerid = b.farmerid WHERE a.noofunitsavailable > 0", nativeQuery = true)
+    List<String> findDistinctFarmerLocations();
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value="UPDATE farmercropjunction f SET f.noofunitsavailable = :units, f.priceperunit = :price WHERE f.cropid = :cropId AND f.farmerid = :farmerId", nativeQuery = true)
+    int updateStockAndPrice(@Param("cropId") String cropId, @Param("farmerId") String farmerId, @Param("units") Integer units, @Param("price") Integer price);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value="delete from farmercropjunction where cropid = :cropId and farmerid = :farmerId", nativeQuery = true)
+    int deleteByCropIdAndFarmerId(@Param("cropId") String cropId, @Param("farmerId") String farmerId);
+}
+
+### FILE: FarmerDetailsRepository.java
+package com.springboottransition.farmdregs_v2_springboot.repository;
+
+import com.springboottransition.farmdregs_v2_springboot.entity.FarmerDetails;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.math.BigDecimal;
+import java.util.Optional;
+
+public interface FarmerDetailsRepository extends JpaRepository<FarmerDetails, String > {
+    Optional<FarmerDetails> findByEmailId(String emailId );
+
+    //there is no need to create an insert statement, because we are using repo.saveAndFlush() method
+
+    boolean existsByFarmerIdAndEmailId(String farmerId, String emailId);
+    boolean existsByEmailId(String emailId);
+    boolean existsByFarmerId(String farmerId);
+
+    Optional<FarmerDetails> findById(String farmerId);
+
+    @Query(value="SELECT f.profilepicture FROM farmerdetails f WHERE f.farmerid = :farmerId", nativeQuery = true)
+    Optional<byte[]> findProfilePictureByFarmerId(@Param("farmerId") String farmerId);
+}
+
+
+
+### FILE: FarmerProductDetailProjection.java
+package com.springboottransition.farmdregs_v2_springboot.repository;
+
+public interface FarmerProductDetailProjection {
+    String getFarmerId();
+    String getFarmerName();
+    String getContactNumber();
+    String getLocation();
+    Integer getPricePerUnit();
+    Integer getNoOfUnitsAvailable();
+}
+
+### FILE: InventoryDetailsRepository.java
+package com.springboottransition.farmdregs_v2_springboot.repository;
+
+import com.springboottransition.farmdregs_v2_springboot.entity.InventoryDetails;
+
+import java.util.Optional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public interface InventoryDetailsRepository extends JpaRepository<InventoryDetails, String> {
+
+    //there is no need to create an insert statement, because, the DB triggers always add or update the inventory details when ever the farmer adds or removes a product
+
+    @Query(value = "SELECT i.productimage FROM inventorydetails i WHERE i.cropid = :cropId", nativeQuery = true)
+    Optional<byte[]> findProductImageByCropId(@Param("cropId") String cropId);
+}
+
+### FILE: LoginCredentialsRepository.java
+package com.springboottransition.farmdregs_v2_springboot.repository;
+
+import com.springboottransition.farmdregs_v2_springboot.entity.LoginCredentials;
+import com.springboottransition.farmdregs_v2_springboot.entity.Role;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+import java.util.Optional;
+
+@Repository
+public interface LoginCredentialsRepository extends JpaRepository<LoginCredentials, String> {
+    LoginCredentials findByUserIdAndRole(String userid, Role role);
+
+    //there is no need to create an insert statement, because we are using repo.saveAndFlush() method
+
+    @Query(value = "SELECT COUNT(a.userid) FROM logincredentials a JOIN buyerdetails b ON a.userid = b.buyerid WHERE b.emailid = :email AND a.password = :password", nativeQuery = true)
+    int countMatchingBuyerCredentials(@Param("email") String email, @Param("password") String password);
+
+    @Query(value = "SELECT COUNT(a.userid) FROM logincredentials a JOIN farmerdetails b ON a.userid = b.farmerid WHERE b.emailid = :email AND a.password = :password", nativeQuery = true)
+    int countMatchingSellerCredentials(@Param("email") String email, @Param("password") String password);
+
+    LoginCredentials findByUserId(String userid);
+}
+
+### FILE: OrderHistoryRepository.java
+package com.springboottransition.farmdregs_v2_springboot.repository;
+
+import com.springboottransition.farmdregs_v2_springboot.entity.OrderHistory;
+
+import com.springboottransition.farmdregs_v2_springboot.entity.OrderHistoryId;
+
+import com.springboottransition.farmdregs_v2_springboot.entity.OrderStatus;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+import java.util.List;
+
+@Repository
+public interface OrderHistoryRepository extends JpaRepository<OrderHistory, OrderHistoryId> {
+
+    @Query(value = "select * from orderhistory where buyerid = :buyerId order by Date desc", nativeQuery = true)
+    List<OrderHistory> findByBuyerIdOrderByDateDesc(@Param("buyerId") String buyerId);
+    //List<OrderHistory> findByIdOrderByDateAsc(String sellerId);
+    @Query(value = "select * from orderhistory where sellerid = :sellerId order by Date asc", nativeQuery = true)
+    List<OrderHistory> findBySellerIdOrderByDateAsc(@Param("sellerId") String sellerId);
+
+    //there is no need to create an insert statement, because we are using repo.saveAllAndFlush() method
+
+    //used for updating the status from accepted -> delivered and placed -> rejected
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value="UPDATE orderhistory o SET o.status = :status, o.paymentStatus = :paymentStatus WHERE o.orderid = :orderId AND o.sellerid = :userId AND o.cropid = :cropId and status not in ('rejected', 'delivered')", nativeQuery = true)
+    int updateOrderStatus(@Param("status") OrderStatus status, @Param("paymentStatus") String paymentStatus, @Param("orderId") String orderId, @Param("userId") String userId, @Param("cropId") String cropId);
+
+    //used for updating the status from placed -> cancelled and accepted -> cancelled
+    //Hibernate's default for a native-query enum parameter is EnumType.ORDINAL, not the field's @Enumerated(STRING) annotation
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value="UPDATE orderhistory o SET o.status = 'cancelled', o.cancelledby = :cancelledby, o.reason = :reason, o.paymentstatus = 'denied' WHERE o.orderid = :orderId and status in ('placed', 'accepted')", nativeQuery = true)
+    int cancelWholeOrder(@Param("cancelledby") String cancelledby, @Param("reason") String reason, @Param("orderId") String orderId);//orderId will be unique, even if the crop name, seller name, and quantity are same
+
+    //only a single item from a single farmer will be cancelled
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value = "UPDATE orderhistory SET status = 'cancelled', cancelledby = :cancelledby, reason = :reason, o.paymentstatus = 'denied' WHERE orderid = :orderId AND sellerid = :sellerId AND cropid = :cropId AND status IN ('placed','accepted')", nativeQuery = true)
+    int cancelOrderLine(@Param("cancelledby") String cancelledby,
+                        @Param("reason")     String reason,
+                        @Param("orderId")    String orderId,
+                        @Param("sellerId")   String sellerId,
+                        @Param("cropId")     String cropId);
+
+    List<OrderHistory> findAllByIdOrderId(String orderId);//there will be multiple rows for multiple product Ids placed in a single order/batch
+
+    List<OrderHistory> findAllById(OrderHistoryId id);
+}
+
+### FILE: PriceRangeProjection.java
+package com.springboottransition.farmdregs_v2_springboot.repository;
+
+public interface PriceRangeProjection {
+    Integer getMinPrice(String cropid);
+    Integer getMaxPrice(String cropid);
+}
+
+### FILE: RecoveryRepository.java
+package com.springboottransition.farmdregs_v2_springboot.repository;
+
+import com.springboottransition.farmdregs_v2_springboot.entity.LoginCredentials;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public interface RecoveryRepository extends JpaRepository<LoginCredentials, String> {//the main entity and it primary key
+        @Query(value="select userid, password from logincredentials a, (select buyerid from buyerdetails where emailid = :email) b where a.userid = b.buyerid", nativeQuery = true)
+        LoginCredentials getBuyerId1(@Param("email") String email);//recovering the userid
+
+        @Query(value="select userid, password from logincredentials a, (select farmerid from farmerdetails where emailid = :email) b where a.userid = b.farmerid", nativeQuery = true)
+        LoginCredentials getFarmerId1(@Param("email") String email);//recovering the userid
+
+        @Query(value="select Count(userid) from logincredentials a, (select buyerid from buyerdetails where emailid = :email) b where a.userid = b.buyerid and a.userid = :userid", nativeQuery = true)
+        Integer getBuyerId2(@Param("email") String email, @Param("userid") String userid);//recovering the password
+
+        @Query(value="select Count(userid) from logincredentials a, (select farmerid from farmerdetails where emailid = :email) b where a.userid = b.farmerid and a.userid = :userid", nativeQuery = true)
+        Integer getFarmerId2(@Param("email") String email, @Param("userid") String userid);//recovering the password
+
+        //we cannot change the initial authentication credentials, right? that is why we are only altering the password, not the email id and userid
+        @Modifying(clearAutomatically = true, flushAutomatically = true)
+        @Query(value="update logincredentials l inner join buyerdetails b on l.userid = b.buyerid set l.password = :newPassword where b.emailid = :emailid", nativeQuery = true)
+        int updateBuyerPasswordByEmailId(@Param("newPassword") String newPassword, @Param("emailid") String email);
+
+        @Modifying(clearAutomatically = true, flushAutomatically = true)
+        @Query(value="update logincredentials l inner join farmerdetails b on l.userid = b.farmerid set l.password = :newPassword where b.emailid = :emailid",nativeQuery = true)
+        int updateFarmerPasswordByEmailId(@Param("newPassword") String newPassword, @Param("emailid") String email);
+
+        @Query(value="select l.password from logincredentials l inner join buyerdetails b on l.userid = b.buyerid where b.emailid = :emailid", nativeQuery = true)
+        String getBuyerPasswordByEmailId(@Param("emailid") String email);
+
+        @Query(value="select l.password from logincredentials l inner join farmerdetails b on l.userid = b.buyerid where b.emailid = :emailid", nativeQuery = true)
+        String getSellerPasswordByEmailId(@Param("emailid") String email);
+}
+
+
+
+### FILE: TemporaryRegistrationBuyerRepository.java
+package com.springboottransition.farmdregs_v2_springboot.repository;
+
+import com.springboottransition.farmdregs_v2_springboot.entity.TemporaryRegistrationBuyer;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+import java.util.Optional;
+
+@Repository
+public interface TemporaryRegistrationBuyerRepository extends JpaRepository<TemporaryRegistrationBuyer, String> {
+        Optional<TemporaryRegistrationBuyer> findByEmailId(String emailId);
+
+        //there is no need to create an insert statement, because we are using repo.saveAndFlush() method
+        //there is no need to create a delete statement, because we are using repo.delete() method
+
+}
+
+### FILE: TemporaryRegistrationFarmerRepository.java
+package com.springboottransition.farmdregs_v2_springboot.repository;
+
+import com.springboottransition.farmdregs_v2_springboot.entity.TemporaryRegistrationFarmer;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+import java.util.Optional;
+
+@Repository
+public interface TemporaryRegistrationFarmerRepository extends JpaRepository<TemporaryRegistrationFarmer, String> {
+    Optional<TemporaryRegistrationFarmer> findByEmailId(String emailId);
+
+    //there is no need to create an insert statement, because we are using repo.saveAndFlush() method
+    //there is no need to create a delete statement, because we are using repo.delete() method
+}
+
+
+### FILE: UserShoppingCartRepository.java
+package com.springboottransition.farmdregs_v2_springboot.repository;
+
+import com.springboottransition.farmdregs_v2_springboot.entity.UserShoppingCart;
+import com.springboottransition.farmdregs_v2_springboot.entity.UserShoppingCartId;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+
+public interface UserShoppingCartRepository extends JpaRepository<UserShoppingCart, UserShoppingCartId> {
+    List<UserShoppingCart> findByIdBuyerId(UserShoppingCartId userShoppingCartId);//this is an EmbeddableId
+    void deleteByIdBuyerId(String buyerId);
+
+    //currently we are not using the UserShoppingCart entity to process user cart, the client side JS code is handling this step
+}
+

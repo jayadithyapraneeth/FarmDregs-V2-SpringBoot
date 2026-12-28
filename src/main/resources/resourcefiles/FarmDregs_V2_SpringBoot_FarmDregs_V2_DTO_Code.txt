@@ -1,0 +1,331 @@
+﻿### FILE: BuyerProfileUpdateDTO.java
+package com.springboottransition.farmdregs_v2_springboot.dto;
+
+import java.math.BigDecimal;
+
+public class BuyerProfileUpdateDTO {
+
+    private String industryname;
+    private String industrytype;
+    private String email;
+    private BigDecimal phone;
+    private BigDecimal alternatephone;
+    private String gstin;
+    private String address;
+
+    public String getIndustryname() {
+        return industryname;
+    }public void setIndustryname(String industryname) {
+        this.industryname = industryname;
+    }
+
+    public String getIndustrytype() {
+        return industrytype;
+    }public void setIndustrytype(String industrytype) {
+        this.industrytype = industrytype;
+    }
+
+    public String getEmail() {
+        return email;
+    }public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public BigDecimal getPhone() {
+        return phone;
+    }public void setPhone(BigDecimal phone) {
+        this.phone = phone;
+    }
+
+    public BigDecimal getAlternatephone() {
+        return alternatephone;
+    }public void setAlternatephone(BigDecimal alternatephone) {
+        this.alternatephone = alternatephone;
+    }
+
+    public String getGstin() {
+        return gstin;
+    }public void setGstin(String gstin) {
+        this.gstin = gstin;
+    }
+
+    public String getAddress() {
+        return address;
+    }public void setAddress(String address) {
+        this.address = address;
+    }
+}
+
+### FILE: EditItemDTO.java
+package com.springboottransition.farmdregs_v2_springboot.dto;
+
+public class EditItemDTO {
+    private String cropid;
+    private Integer priceperunit;
+    private String farmerid;
+    private Integer noofunitsavailable;
+    //private MultipartFile productimage;
+
+    public String getCropid() {
+        return cropid;
+    } public void setCropid(String cropid) {
+        this.cropid = cropid;
+    }
+
+    public Integer getNoofunitsavailable() {
+        return noofunitsavailable;
+    }public void setNoofunitsavailable(Integer noofunitsavailable) {
+        this.noofunitsavailable = noofunitsavailable;
+    }
+
+    public Integer getPriceperunit() {
+        return priceperunit;
+    }public void setPriceperunit(Integer priceperunit) {
+        this.priceperunit = priceperunit;
+    }
+
+    public String getFarmerId() {
+        return farmerid;
+    }public void setFarmerId(String farmerid) {
+        this.farmerid = farmerid;
+    }
+
+//    public byte[] getProductImage() throws IOException {
+//        return this.productimage.getBytes();
+//    }public void setProductimage(MultipartFile productimage) {
+//        this.productimage = productimage;
+//    }
+}
+
+### FILE: FarmerProfileUpdateDTO.java
+package com.springboottransition.farmdregs_v2_springboot.dto;
+
+import java.math.BigDecimal;
+
+public class FarmerProfileUpdateDTO {
+        private String fullname;
+        private String emailid;
+        private BigDecimal phoneno;
+        private String farmeraddress;
+        private byte[] profilepicture;
+
+        public String getFullName() {
+            return this.fullname;
+        }public void setFullName(String fullname) {
+            this.fullname = fullname;
+        }
+
+        public String getEmailId() {
+            return this.emailid;
+        }public void setEmailId(String emailid) {
+            this.emailid = emailid;
+        }
+
+        public BigDecimal getPhoneNo() {
+            return this.phoneno;
+        }public void setPhoneNo(BigDecimal phoneno) {
+            this.phoneno = phoneno;
+        }
+
+        public String getFarmerAddress() {
+            return this.farmeraddress;
+        }public void setFarmerAddress(String address) {
+            this.farmeraddress = address;
+        }
+
+        public byte[] getProfilePicture() { return this.profilepicture; }public void setProfilePicture(byte[] profilepicture) { this.profilepicture = profilepicture; }
+
+}
+
+### FILE: LoginRequestDTO.java
+package com.springboottransition.farmdregs_v2_springboot.dto;
+
+import com.springboottransition.farmdregs_v2_springboot.entity.Role;
+
+public class LoginRequestDTO {
+    private String userid;
+    private String password;
+    private Role role;
+
+    public String getUserid() { return userid; }
+    public void setUserid(String userid) { this.userid = userid; }
+
+    public String getPassword() { return password; }
+    public void setPassword(String password) { this.password = password; }
+
+    public Role getRole() { return role; }
+    public void setRole(Role role) { this.role = role; }
+}
+
+### FILE: LoginResponseDTO.java
+package com.springboottransition.farmdregs_v2_springboot.dto;
+
+public class LoginResponseDTO {
+    private boolean success;
+    private String message;
+    private String userId;
+    private String fullname;
+    private String role;
+
+    public LoginResponseDTO(boolean success, String message, String userId, String fullname, String role) {
+        this.success = success;
+        this.message = message;
+        this.userId = userId;
+        this.fullname = fullname;
+        this.role = role;
+    }
+
+    public boolean isSuccess() { return success; }
+
+    public String getMessage() { return message; }
+
+    public String getUserId() { return userId; }
+
+    public String getFullname() { return fullname; }
+
+    public String getRole() { return role; }
+}
+
+
+### FILE: NewProductDTO.java
+package com.springboottransition.farmdregs_v2_springboot.dto;
+
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+
+public class NewProductDTO {
+    private String cropwastename;
+    private Integer noofunitsregistering;
+    private Integer priceperunit;
+    private String productdescription;
+    private String productcategory;
+    private String farmerid;
+    private MultipartFile productimage;
+
+    public String getCropwastename() {
+        return cropwastename;
+    }public void setCropwastename(String cropwastename) {
+        this.cropwastename = cropwastename;
+    }
+
+    public Integer getNoofunitsregistering() {
+        return noofunitsregistering;
+    }public void setNoofunitsregistering(Integer noofunitsregistering) {
+        this.noofunitsregistering = noofunitsregistering;
+    }
+
+    public Integer getPriceperunit() {
+        return priceperunit;
+    }public void setPriceperunit(Integer priceperunit) {
+        this.priceperunit = priceperunit;
+    }
+
+    public String getProductdescription() {
+        return productdescription;
+    }public void setProductdescription(String productdescription) {
+        this.productdescription = productdescription;
+    }
+
+    public String getProductcategory() {
+        return productcategory;
+    }public void setProductcategory(String productcategory) {
+        this.productcategory = productcategory;
+    }
+
+    public String getFarmerid() {
+        return farmerid;
+    }public void setFarmerid(String farmerid) {
+        this.farmerid = farmerid;
+    }
+
+
+    public byte[] getProductImage() throws IOException {
+        return this.productimage.getBytes();
+    }public void setProductimage(MultipartFile productimage) {
+        this.productimage = productimage;
+    }
+}
+
+### FILE: OrderEmailDTO.java
+package com.springboottransition.farmdregs_v2_springboot.dto;
+
+public class OrderEmailDTO {
+
+    private String cropId;
+    private String sellerId;
+    private Integer quantity;
+    private Float unitPrice;
+    private String buyerId;
+    private String orderId;
+
+    public String getCropId() {
+        return cropId;
+    }
+    public void setCropId(String cropId) { this.cropId = cropId; }
+
+    public String getSellerId() { return sellerId; }
+    public void setSellerId(String sellerId) { this.sellerId = sellerId; }
+
+    public Integer getQuantity() {
+        return quantity;
+    }
+    public void setQuantity(Integer quantity) {
+        this.quantity = quantity;
+    }
+
+    public Float getUnitPrice() {
+        return unitPrice;
+    }
+    public void setUnitPrice(Float unitPrice) {
+        this.unitPrice = unitPrice;
+    }
+
+    public String getBuyerId() {return buyerId;}
+    public void setBuyerId(String buyerId) { this.buyerId = buyerId; }
+
+    public String getOrderId() {return orderId;}
+    public void setOrderId(String generatedOrderId) { this.orderId = generatedOrderId; }
+
+}
+
+### FILE: OrderItemDTO.java
+package com.springboottransition.farmdregs_v2_springboot.dto;
+
+
+//DTOs (Data Transfer Objects) are nothing but data structures used across the project
+public class OrderItemDTO {
+    private String cropId;
+    private String sellerId;
+    private Integer quantity;
+    private Float unitPrice;
+
+    public String getCropId() {
+        return cropId;
+    }
+    public void setCropId(String cropId) {
+        this.cropId = cropId;
+    }
+
+    public String getSellerId() {
+        return sellerId;
+    }
+    public void setSellerId(String sellerId) {
+        this.sellerId = sellerId;
+    }
+
+    public Integer getQuantity() {
+        return quantity;
+    }
+    public void setQuantity(Integer quantity) {
+        this.quantity = quantity;
+    }
+
+    public Float getUnitPrice() {
+        return unitPrice;
+    }
+    public void setUnitPrice(Float unitPrice) {
+        this.unitPrice = unitPrice;
+    }
+}
+
