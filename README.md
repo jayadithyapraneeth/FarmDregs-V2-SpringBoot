@@ -7,7 +7,9 @@ FarmDregs is designed to connect farmers who have agricultural waste and biomass
 
 The platform provides a digital marketplace where farmers can publish agricultural-waste listings, while industries can discover materials, compare suppliers, purchase available quantities, and coordinate orders directly with the respective farmers.
 
-FarmDregs represents the continued development of my early project [Agri-Waste E-Commerce Website](https://github.com/jayadithyapraneeth/Agri-Waste-E-Commerce-Website) originally conceived and developed by me. The project evolved from its initial Java Servlet and JDBC implementation into a more structured Spring Boot application, with expanded backend architecture and refined business workflows. The earlier version was developed through a team effort under my technical leadership, with primary responsibility for backend engineering and database design.
+FarmDregs represents the continued development of my earlier project, [Agri-Waste E-Commerce Website](https://github.com/jayadithyapraneeth/Agri-Waste-E-Commerce-Website), which I led as team lead. The original application was developed through a team effort, with the product direction, frontend requirements, and parts of the core business concept shaped collaboratively by my team and me. I was the sole backend developer, responsible for handling the backend implementation and database design using Jakarta Servletss, JDBC, and MySQL.
+
+The project subsequently evolved from its initial Servlet-based implementation into a more structured Spring Boot application, which I independently migrated, redesigned, and developed with an expanded backend architecture and refined business workflows.
 
 ## 1. Problem and Business Concept
 
@@ -174,7 +176,7 @@ This keeps the user interface and business logic separated at the application-co
 
 ## 7. Project Origin and Independent Evolution
 
-FarmDregs originated from an earlier team project, **Agri-Waste E-Commerce Website**, which was jointly conceptualised and developed by me and my team using HTML, CSS, JavaScript, Jakarta Servlets, JDBC, and MySQL.
+FarmDregs originated from an earlier team project, **Agri-Waste E-Commerce Website**. My team and I collaboratively developed the initial product concept, including its frontend direction and parts of the core business idea. I led the project and was its sole backend developer, responsible for the Jakarta Servlets, JDBC, and MySQL implementation.
 
 The original project established the agricultural-waste procurement concept and its core business workflows, connecting farmers who supply agricultural waste with industrial buyers who require these materials.
 
@@ -188,8 +190,7 @@ AI assistance was used during parts of the migration, particularly when adapting
 - **Original Servlet/JDBC application:** Team project, jointly developed by my team and me.
 - **FarmDregs Spring Boot application:** Independently migrated, redesigned, and implemented by me.
 
-FarmDregs therefore represents my individual technical continuation and evolution of a business concept and initial application that I helped establish as part of a team.
-
+FarmDregs therefore represents my independent technical continuation and evolution of the original project, which I led as team lead and sole backend developer.
 
 ## 8. Current Scope and Limitations
 
@@ -288,11 +289,13 @@ The application is configured to run on port `8080` by default.
 
 ## 11. Project Ownership and Contributions
 
-My involvement in both projects contributed to **Backend development** and technical direction as a TEAM LEAD.
+I led the original Agri-Waste E-Commerce Website project as its team lead and served as its sole backend developer. I subsequently developed the FarmDregs Spring Boot implementation independently, taking responsibility for its backend architecture, database design, and application workflows.
 
 **Original Agri-Waste E-Commerce Website — Team Project**
 
-I worked with my team to establish and develop the original agricultural-waste e-commerce platform. This phase introduced the business concept, user roles, and foundational application workflows using Java Servlets, JDBC, and MySQL.
+As team lead, I guided the development of the original agricultural-waste e-commerce platform alongside my team. While we collaboratively established the product direction, frontend requirements, and parts of the core business concept, I independently handled the backend development using Jakarta Servlets, JDBC, and MySQL. 
+
+This phase introduced the business concept, user roles, and foundational application workflows using Jakarta Servlets, JDBC, and MySQL.
 
 **FarmDregs — Independent Spring Boot Development**
 
